@@ -64,6 +64,7 @@ b.mavi{color:#8fd0ff}b.yesil{color:#7be8a0}
 .adet{flex:none;text-align:right;font-size:34px;line-height:1;font-weight:800;color:#7be8d8}.adet small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--m)}
 .alis{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px;color:var(--m)}.alis b{font-size:17px;color:#ffb8a6}
 .tankyas{margin:-6px 0 0}.tankyas .rozet{font-size:16px;padding:6px 14px}.tank span.rozet{display:inline-block;margin:4px 0 3px}
+.sureyazi{font-size:22px;font-weight:800;color:#8fd0ff;margin-top:6px}details.c summary .m{font-weight:500}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><main id="v"></main><nav id="n"></nav>
 <script src="config.js"></script>
@@ -73,10 +74,13 @@ try{localStorage.removeItem('akvaryum-v1');localStorage.removeItem('akvaryum-v1-
 const BOS={ad:'Akvaryumum',bas:'',eski:[],b:[],s:[],g:[],t:[],litre:'',isler:['Su değişimi','Sump temizliği','Sünger / elyaf temizliği','Cam silme','Dip çekimi']};
 const TURLER=['Kafalı yunus','Vatoz','Leopar vatoz','Çöpçü','Lepistes','Japon balığı','Ciklet','Diğer'];
 const yeniTank=ad=>({...JSON.parse(JSON.stringify(BOS)),id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ad});
-const kur=x=>{if(x&&Array.isArray(x.tanks)&&x.tanks.length){x.tanks=x.tanks.map((t,k)=>({...yeniTank('Tank '+(k+1)),...t}));x.i=Math.min(Math.max(+x.i||0,0),x.tanks.length-1);return x}
- if(x&&x.b){const{u,hesap,...t}=x;return{tanks:[{...yeniTank('Tank 1'),...t,ad:!t.ad||t.ad==='Akvaryumum'?'Tank 1':t.ad}],i:0,u,hesap}}return{tanks:[yeniTank('Tank 1')],i:0}};
+// Geçmiş tanklar tankların dışında, ortak listede durur
+const tasi=x=>{if(!Array.isArray(x.gecmis))x.gecmis=[];x.tanks.forEach(t=>{(t.eski||[]).forEach(a=>x.gecmis.push({...a,tankAd:a.tankAd||t.ad}));t.eski=[]});x.gecmis.sort((a,b)=>String(a.son).localeCompare(String(b.son)));return x};
+const kur=x=>tasi(kurHam(x));
+const kurHam=x=>{if(x&&Array.isArray(x.tanks)&&x.tanks.length){x.tanks=x.tanks.map((t,k)=>({...yeniTank('Tank '+(k+1)),...t}));x.i=Math.min(Math.max(+x.i||0,0),x.tanks.length-1);return x}
+ if(x&&x.b){const{u,hesap,gecmis,...t}=x;return{gecmis,tanks:[{...yeniTank('Tank 1'),...t,ad:!t.ad||t.ad==='Akvaryumum'?'Tank 1':t.ad}],i:0,u,hesap}}return{tanks:[yeniTank('Tank 1')],i:0}};
 let R=load(),D=R.tanks[R.i],tab='ozet',form=null;
-const bos=()=>R.tanks.length===1&&!(D.b.length||D.s.length||D.g.length||D.t.length||D.eski.length);
+const bos=()=>R.tanks.length===1&&!(D.b.length||D.s.length||D.g.length||D.t.length||R.gecmis.length);
 function load(){try{return kur(JSON.parse(localStorage.getItem(KEY)))}catch(e){return kur(null)}}
 function save(){R.u=Date.now();yaz();gonder()}
 function yaz(){try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){alertBox('Kaydedilemedi. Gizli sekmede olabilirsin.')}}
@@ -106,21 +110,23 @@ const sil=(tip,i)=>`<button class="sl" data-a="sil" data-k="${tip}" data-i="${i}
 
 function ekran(){
  if(form)return formlar[form.ad]();
+ if(D.bekliyor&&(tab==='ozet'||tab==='balik'))return baslat();
  if(tab==='ozet'){
   const o=ozet(D),son=D.t.map(t=>t.d).sort().pop();
   return `<h1>${esc(D.ad)}</h1><div class="tankyas">${tankRozet(D)}</div><div class="c hero ${durum(son)[1]}" style="${suRenk(son)}"><div class="su" aria-hidden="true"><svg viewBox="0 0 800 14" preserveAspectRatio="none"><path d="M0 7Q50 -5 100 7T200 7T300 7T400 7T500 7T600 7T700 7T800 7V14H0Z"/></svg></div><div class="m">Akvaryum temizliği (su değişimi)</div>${son?`<div class="etiket">${durum(son)[0]}</div><div class="big ${durum(son)[1]}">${gun(son)}</div><div class="alt">${gun(son)===0?'gün · Bugün temizlendi':'gündür temizlenmiyor'}</div><div class="m">Son temizlik: ${tarih(son)}</div>`:'<div class="alt bosluk">Henüz temizlik kaydı yok</div>'}
   ${son===bugun()?'':'<button class="p" data-a="yaptim">Bugün temizledim</button>'}<button data-a="ac" data-f="temiz">Son temizlik gününü seç</button></div>
   <div class="c bilgi"><div class="toplam"><span>Balık sayısı</span><b>${o.adet}</b></div>${D.b.filter(b=>b.adet>0).map(b=>`<div class="balik"><div><div class="isim">${esc(b.tur)}</div>${yasRozet(b)}${b.boy?rozet(esc(b.boy)+' cm','boy'):''}</div><div class="adet">${b.adet}<small>adet</small></div></div>`).join('')}<div class="sure"><span>Bu balıklar sende</span><b>${ilkGun()?gun(ilkGun())+' <small>gündür</small>':'<small>henüz balık yok</small>'}</b></div></div>
-  <div class="menu"><button data-a="ac" data-f="ayar">Tank adı ve kuruluş günü</button><button data-a="ac" data-f="bitir">Balıkları değiştiriyorum</button><button data-a="ac" data-f="gecmis">+ Önceki balıklarımı ekle</button></div>`}
+  <div class="menu"><button data-a="ac" data-f="ayar">Tank adı ve kuruluş günü</button><button data-a="ac" data-f="bitir">Tankı bitir</button><button data-a="tab" data-k="para">Geçmiş tanklarım</button><button data-a="ac" data-f="gecmis">+ Eski bir tankımı ekle</button></div>`}
  if(tab==='balik')return `<h1>Balıklarım</h1><button class="p" data-a="ac" data-f="balik">+ Balık ekle</button>`+(D.b.length?D.b.map(b=>`<div class="c"><div class="r ust"><div><div class="ad">${esc(b.tur)}</div><div>${yasRozet(b)}${b.boy?rozet(esc(b.boy)+' cm','boy'):''}</div>${+b.fiyat?`<div class="alis"><span>Alış <b>${tl(b.fiyat)}</b></span>${alinan(b)?`<span>Tanesi <b>${tl(b.fiyat/alinan(b))}</b></span>`:''}</div>`:''}${b.not?`<div class="m">${esc(b.not)}</div>`:''}</div><div class="say">${b.adet}<small>adet</small></div></div>
   ${bSatis(b).length?`<div class="satis">${satisOzet(bSatis(b))}</div>`:''}<div class="isl">${b.adet>0?`<button data-a="ac" data-f="sat" data-i="${b.id}">Sat</button>`:''}<button data-a="ac" data-f="adet" data-i="${b.id}">Doğum / ölüm</button><button data-a="ac" data-f="balik" data-i="${b.id}">Düzenle</button><button data-a="ilan" data-i="${b.id}">İlan</button>${sil('b',b.id)}</div></div>`).join(''):`<div class="c m">Henüz balık yok. "+ Balık ekle" ile başla.</div>`);
  if(tab==='para'){const satir=(ad,d,tutar,sinif,k,i,ek)=>`<div class="r satir"><div><b>${ad}</b>${ek?`<div class="ek2">${ek}</div>`:''}<div class="m">${tarih(d)}</div></div><div class="tut ${sinif}">${tl(tutar)}</div>${sil(k,i)}</div>`,
   bolum=(ad,liste,sinif,bos,f)=>`<div class="c"><div class="m">${ad}</div><div class="big ${sinif}">${tl(top_(liste,x=>x.tutar))}</div>${[...liste].reverse().map(f).join('')||`<div class="m">${bos}</div>`}</div>`;
+  if(D.bekliyor)return `<h1>Para</h1>`+gecmisBolum();
   return `<h1>Para</h1><button class="p" data-a="ac" data-f="gider">+ Gider ekle</button>`+para(ozet(D))+
   bolum('Satışlardan gelen',D.s,'art','Satış, Balıklar ekranındaki "Sat" ile yapılır.',x=>satir(tip(x)==='karisik'?'Karışık toplu satış':(+x.adet||0)+' × '+esc(x.tur),x.d,x.tutar,'art','s',x.id,tip(x)==='karisik'?karisikAd(x):TIP[tip(x)]+' · tanesi '+tl(x.tutar/(+x.adet||1))))+
   (top_(D.b,b=>b.fiyat)?`<div class="c"><div class="m">Balık alışı</div><div class="big w">${tl(top_(D.b,b=>b.fiyat))}</div>${D.b.filter(b=>+b.fiyat).map(b=>`<div class="r satir"><div><b>${esc(b.tur)}</b><div class="m">${tarih(b.tarih)}</div></div><div class="tut w">${tl(b.fiyat)}</div></div>`).join('')}</div>`:'')+
   bolum('Yem, ilaç, malzeme',D.g,'w','Kayıt yok.',x=>satir(esc(x.ad),x.d,x.tutar,'w','g',x.id))+
-  (D.eski.length?'<h1>Önceki balıklarım</h1>'+[...D.eski].reverse().map(eskiKart).join(''):'')}
+  gecmisBolum()}
  return `<h1>Hesap ve yedek</h1>${hesapKutu()}<div class="c">Hesaba girmediysen bilgiler yalnızca bu telefonda durur. Ne olur ne olmaz, ara sıra yedek al.<button class="p" data-a="indir">Yedeği dosya olarak indir</button><button class="p" data-a="kopya">Yedeği yazı olarak kopyala</button></div>
   <div class="c"><b>Yedekten geri yükle</b><label>Dosya seç<input type="file" id="dosya" accept=".json,.txt"></label><label>ya da yedek yazısını yapıştır<textarea id="yapistir" rows="3"></textarea></label><button data-a="yukle">Geri yükle</button></div>
   <div class="c"><b>Temizlik geçmişi</b>${[...D.t].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,30).map(t=>`<div class="r"><span>${esc(t.is)}<div class="m">${tarih(t.d)}</div></span>${sil('t',t.id)}</div>`).join('')||'<div class="m">Kayıt yok.</div>'}</div>`}
@@ -128,8 +134,21 @@ function ekran(){
 const ozet=a=>{const sat=top_(a.s,x=>x.tutar),gid=top_(a.g,x=>x.tutar)+top_(a.b,x=>x.fiyat);return{adet:top_(a.b,x=>x.adet),sat,gid}};
 const para=o=>`<div class="g"><div class="c"><span class="m">Harcadım</span><b class="w">${tl(o.gid)}</b></div><div class="c"><span class="m">Sattım</span><b class="mavi">${tl(o.sat)}</b></div><div class="c"><span class="m">Kazanç</span><b class="${o.sat<o.gid?'w':'yesil'}">${tl(o.sat-o.gid)}</b></div></div>`;
 const karisikAd=x=>(Array.isArray(x.icinde)?x.icinde:[]).map(y=>(+y.adet||0)+' '+esc(y.tur)).join(', ');
-function eskiKart(a){const o=ozet(a),tur={};a.b.forEach(b=>{(tur[b.tur]=tur[b.tur]||[0,0])[0]+=+b.ilk||+b.adet||0});a.s.forEach(x=>{if(Array.isArray(x.icinde))x.icinde.forEach(y=>{(tur[y.tur]=tur[y.tur]||[0,0])[1]+=+y.adet||0});if(x.tur)(tur[x.tur]=tur[x.tur]||[0,0])[1]+=+x.adet||0});
- return `<details class="c"><summary>${esc(a.ad)}</summary><div class="m">${a.bas?tarih(a.bas)+' – ':''}${tarih(a.son)}${a.bas?' · '+Math.max(0,Math.round((Date.parse(a.son)-Date.parse(a.bas))/864e5))+' gün sürdü':''}</div>${Object.entries(tur).map(([t,[n,x]])=>`<div class="r"><span>${esc(t)}</span><span>${n} adet · ${x} satıldı</span></div>${satisOzet(a.s.filter(y=>y.tur===t))}`).join('')}${a.s.filter(x=>tip(x)==='karisik').map(x=>`<div class="r"><span>Karışık toplu satış<div class="m">${karisikAd(x)}</div></span><b>${tl(x.tutar)}</b></div>`).join('')}${para(o)}${sil('eski',a.id)}</details>`}
+// Bitmiş tankın süresi: bitiş gününde donar
+function sureYazi(a,b){const x=new Date(a),y=new Date(b),g=Math.max(0,Math.round((y-x)/864e5));let ay=(y.getUTCFullYear()-x.getUTCFullYear())*12+y.getUTCMonth()-x.getUTCMonth();if(y.getUTCDate()<x.getUTCDate())ay--;
+ return ay<1?g+' gün':[ay>=12?Math.floor(ay/12)+' yıl':'',ay%12?ay%12+' ay':''].filter(Boolean).join(' ')+' ('+g+' gün)'}
+const yillar=a=>{const s=a.son.slice(0,4),b=(a.bas||a.son).slice(0,4);return b===s?s:b+'–'+s};
+function eskiKart(a){const o=ozet(a),ad=a.tankAd||'Tank';
+ const baliklar=a.b.map(b=>{const st=a.s.filter(x=>x.bid?x.bid===b.id:x.tur===b.tur),n=top_(st,x=>x.adet);
+  return `<div class="r satir"><div><b>${esc(b.tur)}</b><div class="m">${alinan(b)} adet${b.tarih?' · alış günü '+tarih(b.tarih):''}${+b.fiyat?' · alış '+tl(b.fiyat):''}</div>${n?`<div class="ek2">${n} satıldı · ${tl(top_(st,x=>x.tutar))}</div>`:''}</div></div>`}).join('');
+ const karisik=a.s.filter(x=>tip(x)==='karisik').map(x=>`<div class="r satir"><div><b>Karışık toplu satış</b><div class="m">${karisikAd(x)}</div></div><div class="tut art">${tl(x.tutar)}</div></div>`).join('');
+ const giderler=a.g.map(x=>`<div class="r satir"><div>${esc(x.ad)}<div class="m">${tarih(x.d)}</div></div><div class="tut w">${tl(x.tutar)}</div></div>`).join('');
+ return `<details class="c"><summary>${esc(ad)} · ${yillar(a)}<div class="m">${esc(a.ad)}</div></summary>
+ <div class="m">${a.bas?tarih(a.bas)+' – ':'Bitiş: '}${tarih(a.son)}</div>${a.bas?`<div class="sureyazi">${sureYazi(a.bas,a.son)} bakıldı</div>`:''}${para(o)}${baliklar}${karisik}${giderler}${sil('eski',a.id)}</details>`}
+function gecmisBolum(){if(!R.gecmis.length)return'<h1>Geçmiş tanklarım</h1><div class="c m">Henüz biten tank yok.</div>';
+ const t={sat:top_(R.gecmis,a=>ozet(a).sat),gid:top_(R.gecmis,a=>ozet(a).gid)};
+ return `<h1>Geçmiş tanklarım</h1><div class="m">${R.gecmis.length} tankın toplamı</div>${para(t)}`+[...R.gecmis].reverse().map(eskiKart).join('')}
+const baslat=()=>`<h1>Yeni tank</h1><div class="c"><div class="m">Tankın bitti ve geçmişe kaydedildi. Yeni tank eklediğinde süre yeniden başlar.</div><button class="p" data-a="ac" data-f="yenitank">+ Yeni tank başlat</button></div><div class="menu"><button data-a="tab" data-k="para">Geçmiş tanklarım</button></div>`;
 const ilkGun=()=>D.bas||D.b.map(b=>b.tarih).filter(Boolean).sort()[0]||'';
 // Haftada 1 temizliğe göre: 0-6 gün temiz, 7-13 gün kirli (sarı), 14+ gün çok kirli (kırmızı)
 const durum=son=>{const g=son?gun(son):-1;return g<0?['','']:g>=14?['Çok kirli · hemen temizle','kirmizi']:g>=7?['Kirli · temizlik zamanı','sari']:['Temiz','temiz']};
@@ -178,17 +197,17 @@ const formlar={
  gider(){return kutu('Gider ekle',inp('ad','Ne aldın','text','','required')+inp('tutar','Kaç TL','number','','min="0" step="any" inputmode="decimal" required')+inp('d','Tarih','date',bugun(),'required'))},
  temiz(){return kutu('Son temizlik günü',inp('d','En son hangi gün temizledin?','date',bugun(),`max="${bugun()}" required`))},
  ayar(){return kutu('Tank ayarı',inp('ad','Tankın adı','text',D.ad,'required')+inp('kurulus','Tankı ne zaman kurdun?','date',tankGunu(D),`max="${bugun()}" required`)+inp('bas','Bu balıkları ne zaman aldın? (boşsa ilk eklediğin balıktan sayılır)','date',D.bas,`max="${bugun()}"`)+inp('litre','Kaç litre?','number',D.litre)+(R.tanks.length>1?'<button type="button" data-a="tanksil">Bu tankı sil</button>':''))},
- bitir(){return kutu('Balıkları değiştiriyorum',`<div class="m">Şimdiki balıklar, satış ve giderleriyle Para sekmesindeki "Önceki balıklarım"a kaydedilir. Liste boşalır, yeni balıklarını eklersin. Akvaryumun adı aynı kalır.</div>`+D.b.filter(b=>b.adet>0).map(b=>inp('k_'+b.id,b.adet+' '+esc(b.tur)+': hepsini kaça sattın? (TL)','number','','min="0" step="any" inputmode="decimal" placeholder="Satmadıysan boş bırak"')).join('')+(D.b.filter(b=>b.adet>0).length>1?inp('kalan','Yazmadıklarını tek fiyata birlikte sattıysan toplam kaç TL?','number','','min="0" step="any" inputmode="decimal"'):'')+inp('son','Bitiş günü','date',bugun(),`max="${bugun()}" required`),'Bitir ve kaydet')},
- gecmis(){return kutu('Önceki balıklarım',inp('ad','Hangi balıklar vardı?','text','','required placeholder="Lepistes, L144 vatoz, salyangoz"')+inp('bas','Ne zaman aldın? (isteğe bağlı)','date','')+inp('son','Ne zaman sattın?','date',bugun(),`max="${bugun()}" required`)+inp('gider','Ne kadar harcadın? (TL)','number','','min="0"')+inp('gelir','Kaça sattın? (TL)','number','','min="0"'))},
- yenitank(){return kutu('Tank ekle',inp('ad','Tankın adı','text','Tank '+(R.tanks.length+1),'required')+inp('kurulus','Tankı ne zaman kurdun?','date',bugun(),`max="${bugun()}" required`)+inp('litre','Kaç litre? (isteğe bağlı)','number',''),'Ekle')},
+ bitir(){return kutu('Tankı bitir',`<div class="m">Bu tank; balıkları, tarihleri, satış ve giderleriyle Para sekmesindeki "Geçmiş tanklarım"a kaydedilir. Süresi bitiş gününde durur. Yeni tank eklediğinde süre yeniden başlar.</div>`+D.b.filter(b=>b.adet>0).map(b=>inp('k_'+b.id,b.adet+' '+esc(b.tur)+': hepsini kaça sattın? (TL)','number','','min="0" step="any" inputmode="decimal" placeholder="Satmadıysan boş bırak"')).join('')+(D.b.filter(b=>b.adet>0).length>1?inp('kalan','Yazmadıklarını tek fiyata birlikte sattıysan toplam kaç TL?','number','','min="0" step="any" inputmode="decimal"'):'')+inp('son','Bitiş günü','date',bugun(),`max="${bugun()}" required`),'Bitir ve kaydet')},
+ gecmis(){return kutu('Eski bir tankım',inp('tankad','Tankın adı','text','Eski tank','required')+inp('ad','Hangi balıklar vardı?','text','','required placeholder="Lepistes, L144 vatoz, salyangoz"')+inp('bas','Ne zaman aldın? (isteğe bağlı)','date','')+inp('son','Ne zaman sattın?','date',bugun(),`max="${bugun()}" required`)+inp('gider','Ne kadar harcadın? (TL)','number','','min="0"')+inp('gelir','Kaça sattın? (TL)','number','','min="0"'))},
+ yenitank(){return kutu('Tank ekle',inp('ad','Tankın adı','text','Tank '+(D.bekliyor?1:R.tanks.length+1),'required')+inp('kurulus','Tankı ne zaman kurdun?','date',bugun(),`max="${bugun()}" required`)+inp('litre','Kaç litre? (isteğe bağlı)','number',''),'Ekle')},
  ilan(){const b=bul(),y=yas(b);return `<h1>İlan yazısı</h1><div class="c"><textarea id="ilanyazi" rows="5">Satılık ${esc(b.tur.toLocaleLowerCase('tr'))}\n${y==='yaş girilmedi'?'':'Yaş: '+y+'\n'}${b.boy?'Boy: '+esc(b.boy)+' cm\n':''}Adet: ${b.adet}\nTane fiyatı: ... TL</textarea><button class="p" data-a="ilankopya">Kopyala</button><button data-a="vazgec" style="width:100%">Geri</button></div>`}
 };
 function tanklar(){const kart=(t,k)=>{const son=t.t.map(x=>x.d).sort().pop();return `<button class="tank ${k===R.i?'on':''}" data-a="tank" data-k="${k}"><b>${esc(t.ad)}</b>${tankRozet(t)}<span>${top_(t.b,b=>b.adet)} balık</span><span class="${durum(son)[1]}">${son?(gun(son)>=14?'çok kirli · '+gun(son)+' gün':gun(son)>=7?'kirli · '+gun(son)+' gün':gun(son)?gun(son)+' gün temizlenmedi':'bugün temizlendi'):'temizlik kaydı yok'}</span></button>`};
- return `<div class="tanklar">${R.tanks.map(kart).join('')}<button class="tank ek" data-a="ac" data-f="yenitank">+ Tank ekle</button></div>`}
+ return `<div class="tanklar">${R.tanks.map((t,k)=>t.bekliyor?'':kart(t,k)).join('')}<button class="tank ek" data-a="ac" data-f="yenitank">+ Tank ekle</button></div>`}
 function ciz(){v.innerHTML=(!form&&tab!=='yedek'?tanklar():'')+ekran();n.innerHTML=[['ozet','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7V20h-5.5v-5h-5v5H4z"/></svg>','Özet'],['balik','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-5 9.500-6 13.500-1.500L21 7v10l-4.500-3.500C12.500 18 6 17 3 12z"/><path d="M8 11.300v.1"/></svg>','Balıklar'],['para','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 7.500h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.500 7.500a2 2 0 0 1 2-2H16M16.500 13.500h.1"/></svg>','Para'],['yedek','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg>','Hesap']].map(([k,i,a])=>`<button data-a="tab" data-k="${k}" class="${k===tab?'on':''}"><i>${i}</i>${a}</button>`).join('')}
 function kopyala(s){navigator.clipboard.writeText(s).then(()=>alertBox('Kopyalandı'),()=>alertBox('Kopyalanamadı, yazıyı elle seç'))}
 function temizle(x){if(!['b','s','g','t'].every(k=>Array.isArray(x[k])))throw 0;x.id=String(x.id||Date.now().toString(36)).replace(/\W/g,'');if(!Array.isArray(x.isler))x.isler=[];if(!/^\d{4}-\d\d-\d\d$/.test(x.kurulus))delete x.kurulus;const num=a=>a===''||a==null?'':Number(a)||0;if(!Array.isArray(x.eski))x.eski=[];x.eski.forEach(a=>{a.id=String(a.id).replace(/\W/g,'');['b','s','g'].forEach(k=>{if(!Array.isArray(a[k]))a[k]=[];a[k].forEach(r=>{r.id=String(r.id).replace(/\W/g,'');['adet','ilk'].forEach(f=>{if(f in r)r[f]=Number(r[f])||0})})})});x.b.forEach(b=>{b.id=String(b.id).replace(/\W/g,'');b.adet=num(b.adet);b.yas=num(b.yas);b.tur=String(b.tur)});x.s.forEach(s=>{s.id=String(s.id).replace(/\W/g,'');s.adet=num(s.adet)});[...x.g,...x.t].forEach(r=>r.id=String(r.id).replace(/\W/g,''));}
-function geri(s){try{const x=JSON.parse(s),y=Array.isArray(x.tanks)?x.tanks:[x];if(!y.length)throw 0;y.forEach(temizle);const h=R.hesap;R=kur(Array.isArray(x.tanks)?x:x);R.hesap=h;D=R.tanks[R.i];save();tab='ozet';ciz();alertBox('Yedek yüklendi')}catch(e){alertBox('Bu bir yedek dosyasına benzemiyor')}}
+function geri(s){try{const x=JSON.parse(s),y=Array.isArray(x.tanks)?x.tanks:[x];if(!y.length)throw 0;y.forEach(temizle);const gc=Array.isArray(x.gecmis)?x.gecmis:[];temizle({b:[],s:[],g:[],t:[],eski:gc});const h=R.hesap;R=kur(Array.isArray(x.tanks)?x:x);R.hesap=h;D=R.tanks[R.i];save();tab='ozet';ciz();alertBox('Yedek yüklendi')}catch(e){alertBox('Bu bir yedek dosyasına benzemiyor')}}
 let onay='';
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const{a,k,i,f}=el.dataset;
  if(a==='tab'){tab=k;form=null}else if(a==='ac'){form={ad:f,i}}else if(a==='vazgec'){form=null}
@@ -197,7 +216,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  else if(a==='adim'){const x=el.parentNode.querySelector('input');x.value=Math.min(x.max===''?1e9:+x.max,Math.max(+x.min||0,(+x.value||0)+ +k));hesapla();return}
  else if(a==='ilan'){form={ad:'ilan',i}}else if(a==='ilankopya')return kopyala(ilanyazi.value)
  else if(a==='yaptim'){if(D.t.some(t=>t.d===bugun()))return alertBox('Bugün zaten işaretli');D.t.push({id:id(),is:'Temizlik',d:bugun()});save()}
- else if(a==='sil'){if(onay!==k+i){onay=k+i;el.textContent=k==='b'?'Alış parası da silinir. Tekrar bas':'Emin misin? Tekrar bas';return}if(k==='s'){const x=D.s.find(y=>y.id===i),h=x&&D.b.find(y=>y.id===x.bid);if(h)h.adet+=+x.adet}D[k]=D[k].filter(x=>x.id!==i);onay='';save()}
+ else if(a==='sil'){if(onay!==k+i){onay=k+i;el.textContent=k==='b'?'Alış parası da silinir. Tekrar bas':'Emin misin? Tekrar bas';return}if(k==='s'){const x=D.s.find(y=>y.id===i),h=x&&D.b.find(y=>y.id===x.bid);if(h)h.adet+=+x.adet}if(k==='eski')R.gecmis=R.gecmis.filter(x=>x.id!==i);else D[k]=D[k].filter(x=>x.id!==i);onay='';save()}
  else if(a==='paylas'){const url=location.href.split('#')[0];return navigator.share?navigator.share({title:'Akvaryum Defterim',url}).catch(()=>{}):kopyala(url)}
  else if(a==='giris')return giris()
  else if(a==='cikis'){auth.signOut();return}
@@ -212,12 +231,13 @@ document.addEventListener('submit',e=>{e.preventDefault();const x=Object.fromEnt
  if(form.ad==='adet'){b.alinan=alinan(b);if(x.yon>0)b.ilk=(+b.ilk||b.adet)+ +x.adet;b.adet=Math.max(0,b.adet+x.yon*x.adet)}
  if(form.ad==='gider')D.g.push({id:id(),ad:x.ad,tutar:+x.tutar,d:x.d});
  if(form.ad==='temiz'){D.t=D.t.filter(t=>t.d<x.d);D.t.push({id:id(),is:'Temizlik',d:x.d})};
- if(form.ad==='yenitank'){const t=yeniTank(x.ad);t.litre=x.litre;t.kurulus=x.kurulus;R.tanks.push(t);R.i=R.tanks.length-1;D=t;tab='ozet'}
+ if(form.ad==='yenitank'){const t=yeniTank(x.ad);t.litre=x.litre;t.kurulus=x.kurulus;R.tanks=R.tanks.filter(y=>!y.bekliyor);R.tanks.push(t);R.i=R.tanks.length-1;D=t;tab='ozet'}
  if(form.ad==='ayar'){D.ad=x.ad;D.kurulus=x.kurulus;D.bas=x.bas;D.litre=x.litre}
- if(form.ad==='gecmis'){if(x.bas&&x.son<x.bas)return alertBox('Satış, alıştan önce olamaz');D.eski.push({id:id(),ad:x.ad,bas:x.bas,son:x.son,b:[],s:[{id:id(),tur:'',adet:0,tutar:+x.gelir||0,d:x.son}],g:[{id:id(),ad:'Toplam',tutar:+x.gider||0,d:x.son}]});D.eski.sort((a,b)=>a.son.localeCompare(b.son));tab='para'}
- if(form.ad==='bitir'){if(ilkGun()&&x.son<ilkGun())return alertBox('Bitiş, başlangıçtan önce olamaz');if(+x.kalan&&!D.b.some(b=>b.adet>0&&!x['k_'+b.id]))return alertBox('Hepsinin fiyatını yazdın, alttaki kutuyu boş bırak');const kal=[];D.b.filter(b=>b.adet>0).forEach(b=>{const p=x['k_'+b.id];if(p!==''&&p!=null)D.s.push({id:id(),bid:b.id,tur:b.tur,adet:b.adet,tip:'toplu',tutar:kurus(p),d:x.son});else kal.push({tur:b.tur,adet:b.adet})});
+ if(form.ad==='gecmis'){if(x.bas&&x.son<x.bas)return alertBox('Satış, alıştan önce olamaz');R.gecmis.push({id:id(),tankAd:x.tankad,ad:x.ad,bas:x.bas,son:x.son,b:[],s:[{id:id(),tur:'',adet:0,tutar:+x.gelir||0,d:x.son}],g:[{id:id(),ad:'Toplam',tutar:+x.gider||0,d:x.son}]});R.gecmis.sort((a,b)=>a.son.localeCompare(b.son));tab='para'}
+ if(form.ad==='bitir'){if(x.son<tankGunu(D))return alertBox('Bitiş, başlangıçtan önce olamaz');if(+x.kalan&&!D.b.some(b=>b.adet>0&&!x['k_'+b.id]))return alertBox('Hepsinin fiyatını yazdın, alttaki kutuyu boş bırak');const kal=[];D.b.filter(b=>b.adet>0).forEach(b=>{const p=x['k_'+b.id];if(p!==''&&p!=null)D.s.push({id:id(),bid:b.id,tur:b.tur,adet:b.adet,tip:'toplu',tutar:kurus(p),d:x.son});else kal.push({tur:b.tur,adet:b.adet})});
   if(+x.kalan)D.s.push({id:id(),tur:'',adet:0,tip:'karisik',icinde:kal,tutar:kurus(x.kalan),d:x.son})
-  D.eski.push({id:id(),ad:[...new Set(D.b.map(b=>b.tur))].join(', ')||D.ad,bas:ilkGun(),son:x.son,b:D.b,s:D.s,g:D.g});Object.assign(D,{bas:'',b:[],s:[],g:[],t:[]});tab='para'}
+  R.gecmis.push({id:id(),tankAd:D.ad,ad:[...new Set(D.b.map(b=>b.tur))].join(', ')||'Balık kaydı yok',bas:tankGunu(D),son:x.son,b:D.b,s:D.s,g:D.g});R.gecmis.sort((a,b)=>a.son.localeCompare(b.son));
+  R.tanks.splice(R.i,1);if(!R.tanks.length)R.tanks.push({...yeniTank('Tank 1'),bekliyor:true});R.i=0;D=R.tanks[0];tab='para'}
  form=null;save();ciz();scrollTo(0,0)});
 let auth=null,ref=null,kisi=null,dur='',birak=null;
 function hesapKutu(){const link='<button class="p" data-a="paylas">Uygulamanın linkini paylaş</button>';
