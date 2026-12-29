@@ -81,6 +81,8 @@ function save(){R.u=Date.now();yaz();gonder()}
 function yaz(){try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){alertBox('Kaydedilemedi. Gizli sekmede olabilirsin.')}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const tl=n=>(+n||0).toLocaleString('tr-TR',{maximumFractionDigits:2})+' TL';
+const say=v=>{let s=String(v??'').replace(/\s|tl|₺/gi,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return s===''?'':Number(s)};
+const PARA=/^(fiyat|tutar|kalan|gider|gelir|k_.*)$/;
 const kurus=n=>Math.round((+n||0)*100)/100;
 const bugun=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const gun=d=>Math.round((Date.parse(bugun())-Date.parse(d))/864e5);
@@ -89,7 +91,7 @@ const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function yas(b){if(b.yas===''||b.yas==null)return'yaş girilmedi';const d=new Date(b.tarih),n=new Date(bugun());let ay=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())ay--;ay=Math.max(0,ay)+ +b.yas;return ay<12?ay+' aylık':Math.floor(ay/12)+' yaş'+(ay%12?' '+ay%12+' ay':'')}
 const top_=(a,f)=>a.reduce((x,y)=>x+(+f(y)||0),0);
 function alertBox(m){const d=document.createElement('div');d.className='c';d.textContent=m;d.style.cssText='position:fixed;left:14px;right:14px;bottom:76px;z-index:9';document.body.append(d);setTimeout(()=>d.remove(),2600)}
-const inp=(k,l,t='text',v='',x='')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" ${x}></label>`;
+const inp=(k,l,t='text',v='',x='')=>{if(PARA.test(k)){t='text';x=x.replace(/(min|step|inputmode)="[^"]*"/g,'')+' inputmode="decimal"'}return `<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" ${x}></label>`};
 const sel=(k,l,o,v)=>`<label>${l}<select name="${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${a==v?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
 const kutu=(baslik,icerik,btn='Kaydet')=>`<h1>${baslik}</h1><form class="c" id="f">${icerik}<button class="p">${btn}</button><button type="button" data-a="vazgec" style="width:100%">Vazgeç</button></form>`;
 const sil=(tip,i)=>`<button class="sl" data-a="sil" data-k="${tip}" data-i="${i}">Sil</button>`;
@@ -138,20 +140,23 @@ const alisYazi=(p,n)=>n>0&&p>0?`<b>${tl(p/n)}</b> tanesi<br>${n} balık · topla
 const rozet=(m,k)=>`<span class="rozet ${k}">${m}</span>`;
 const bSatis=b=>D.s.filter(x=>x.bid?x.bid===b.id:x.tur===b.tur);
 function hesapla(){const f=document.getElementById('f'),a=document.getElementById('alissonuc'),y=document.getElementById('satsonuc');
- if(f&&a){const b=form.i&&bul(),n=+f.adet.value||0;a.innerHTML=alisYazi(+f.fiyat.value||0,b?alinan(b)+n-b.adet:n)}
- if(!f||!y)return;const n=+f.adet.value||0,p=+f.tutar.value||0,tk=f.tip.value==='tane';
+ if(f&&a){const b=form.i&&bul(),n=+f.adet.value||0;a.innerHTML=alisYazi(say(f.fiyat.value)||0,b?alinan(b)+n-b.adet:n)}
+ if(!f||!y)return;const n=+f.adet.value||0,p=say(f.tutar.value)||0,tk=f.tip.value==='tane';
  document.getElementById('fiyatad').textContent=tk?'Tanesi kaç TL?':'Hepsine toplam kaç TL aldın?';
  y.innerHTML=n&&p?`<b>${tl(tk?p:p/n)}</b> tanesi<br><b>${tl(tk?n*p:p)}</b> toplam`:'Fiyatı yazınca tanesi ve toplamı burada çıkar.'}
-document.addEventListener('input',hesapla);
+document.addEventListener('input',e=>{const f=e.target.form;
+ // ad yazınca "Diğer" seçilir, hazır tür seçilince yazılan ad silinir
+ if(f&&f.ozel){if(e.target.name==='ozel'&&e.target.value.trim())f.querySelector('[name=tur][value="Diğer"]').checked=true;if(e.target.name==='tur'&&e.target.value!=='Diğer')f.ozel.value=''}
+ hesapla()});
 const formlar={
  balik(){const b=bul()||{tur:'Kafalı yunus',adet:1,yas:'',tarih:bugun(),fiyat:'',boy:'',not:''},ozel=!TURLER.includes(b.tur),yil=b.yas!==''&&b.yas>0&&!(b.yas%12);
-  return kutu(form.i?'Balığı düzenle':'Balık ekle',`<div class="m">Hangi balık?</div>`+cip('tur',TURLER.map(t=>[t,t]),ozel?'Diğer':b.tur)+`<input name="ozel" aria-label="Başka tür adı" placeholder="Diğer ise adını yaz" value="${esc(ozel?b.tur:'')}">`+
+  return kutu(form.i?'Balığı düzenle':'Balık ekle',`<div class="m">Hangi balık?</div>`+cip('tur',TURLER.map(t=>[t,t]),ozel?'Diğer':b.tur)+`<input name="ozel" aria-label="Başka tür adı" placeholder="Listede yoksa adını buraya yaz" value="${esc(ozel?b.tur:'')}">`+
   `<label>Kaç tane?</label><div class="adim"><button type="button" data-a="adim" data-k="-1">−</button><input name="adet" type="number" min="0" value="${b.adet}" required><button type="button" data-a="adim" data-k="1">+</button></div>`+
-  inp('yasS',form.i?'Aldığında kaç aylık / yaşındaydı?':'Kaç aylık / yaşında?','number',b.yas===''?'':(yil?b.yas/12:b.yas),'min="0" inputmode="numeric" placeholder="Bilmiyorsan boş bırak"')+cip('birim',[['1','Aylık'],['12','Yaşında']],yil?'12':'1')+inp('fiyat','Bunlara toplam ne ödedin? (TL)','number',b.fiyat,'min="0" step="any" inputmode="decimal"')+`<div class="sonuc" id="alissonuc" aria-live="polite">${alisYazi(+b.fiyat||0,alinan(b))}</div>`+
-  `<details><summary>Daha fazla (tarih, boy, not)</summary>`+inp('tarih','Ne zaman aldın?','date',b.tarih,'required')+inp('boy','Boyu (cm)','number',b.boy,'min="0" step="0.5"')+inp('not','Not','text',b.not)+`</details>`)},
+  inp('yasS',form.i?'Aldığında kaç aylık / yaşındaydı?':'Kaç aylık / yaşında?','number',b.yas===''?'':(yil?b.yas/12:b.yas),'min="0" step="any" inputmode="decimal" placeholder="Bilmiyorsan boş bırak"')+cip('birim',[['1','Aylık'],['12','Yaşında']],yil?'12':'1')+inp('fiyat','Bunlara toplam ne ödedin? (TL)','number',b.fiyat,'min="0" step="any" inputmode="decimal"')+`<div class="sonuc" id="alissonuc" aria-live="polite">${alisYazi(+b.fiyat||0,alinan(b))}</div>`+
+  `<details><summary>Daha fazla (tarih, boy, not)</summary>`+inp('tarih','Ne zaman aldın?','date',b.tarih,'required')+inp('boy','Boyu (cm)','number',b.boy,'min="0" step="any"')+inp('not','Not','text',b.not)+`</details>`)},
  sat(){const b=bul();return kutu(esc(b.tur)+' sat',`<div class="m">Nasıl sattın?</div>`+cip('tip',[['tane','Tek tek'],['toplu','Toplu']],'tane')+
   `<label>Kaç tane? (elde ${b.adet})</label><div class="adim"><button type="button" data-a="adim" data-k="-1">−</button><input name="adet" aria-label="Kaç tane" type="number" min="1" max="${b.adet}" value="1" required><button type="button" data-a="adim" data-k="1">+</button></div>`+
-  `<label><span id="fiyatad">Tanesi kaç TL?</span><input name="tutar" type="number" min="0" step="any" inputmode="decimal" required></label><div class="sonuc" id="satsonuc" aria-live="polite">Fiyatı yazınca tanesi ve toplamı burada çıkar.</div>`+inp('d','Tarih','date',bugun(),'required'),'Satışı kaydet')},
+  `<label><span id="fiyatad">Tanesi kaç TL?</span><input name="tutar" type="text" inputmode="decimal" required></label><div class="sonuc" id="satsonuc" aria-live="polite">Fiyatı yazınca tanesi ve toplamı burada çıkar.</div>`+inp('d','Tarih','date',bugun(),'required'),'Satışı kaydet')},
  adet(){const b=bul();return kutu(esc(b.tur)+' sayısı',sel('yon','Ne oldu',[['1','Yeni doğdu / eklendi (aynı yaşta)'],['-1','Öldü / verdim']],'-1')+inp('adet','Kaç tane','number',1,'min="1" required')+'<div class="m">Farklı yaşta yavru olduysa "Balık ekle" ile ayrı kayıt aç.</div>')},
  gider(){return kutu('Gider ekle',inp('ad','Ne aldın','text','','required')+inp('tutar','Kaç TL','number','','min="0" step="any" inputmode="decimal" required')+inp('d','Tarih','date',bugun(),'required'))},
  temiz(){return kutu('Son temizlik günü',inp('d','En son hangi gün temizledin?','date',bugun(),`max="${bugun()}" required`))},
@@ -184,7 +189,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  else if(a==='yukle'){const file=dosya.files[0];if(file)return file.text().then(geri);return geri(yapistir.value)}
  ciz();scrollTo(0,0)});
 document.addEventListener('submit',e=>{e.preventDefault();const x=Object.fromEntries(new FormData(e.target)),b=form.i&&bul();
- if(form.ad==='balik'){const r={id:b?b.id:id(),tur:x.tur==='Diğer'&&x.ozel.trim()?x.ozel.trim():x.tur,adet:+x.adet,yas:x.yasS===''?'':x.yasS*x.birim,tarih:x.tarih,fiyat:x.fiyat,boy:x.boy,not:x.not};r.ilk=b?Math.max(0,(+b.ilk||b.adet)+r.adet-b.adet):r.adet;r.alinan=b?Math.max(0,alinan(b)+r.adet-b.adet):r.adet;b?Object.assign(b,r):D.b.push(r);tab='balik'}
+ for(const k in x)if(PARA.test(k)){x[k]=say(x[k]);if(Number.isNaN(x[k])||x[k]<0)return alertBox('Fiyatı yalnızca rakamla yaz')}
+ if(form.ad==='balik'){const r={id:b?b.id:id(),tur:x.ozel.trim()||x.tur,adet:+x.adet,yas:x.yasS===''?'':x.yasS*x.birim,tarih:x.tarih,fiyat:x.fiyat,boy:x.boy,not:x.not};r.ilk=b?Math.max(0,(+b.ilk||b.adet)+r.adet-b.adet):r.adet;r.alinan=b?Math.max(0,alinan(b)+r.adet-b.adet):r.adet;if(b)D.s.forEach(y=>{if(y.bid===b.id)y.tur=r.tur});b?Object.assign(b,r):D.b.push(r);tab='balik'}
  if(form.ad==='sat'){const c=Math.min(+x.adet,b.adet);b.adet-=c;if(c>0)D.s.push({id:id(),bid:b.id,tur:b.tur,adet:c,tip:x.tip,tutar:kurus(x.tip==='tane'?c*x.tutar:x.tutar),d:x.d})}
  if(form.ad==='adet'){b.alinan=alinan(b);if(x.yon>0)b.ilk=(+b.ilk||b.adet)+ +x.adet;b.adet=Math.max(0,b.adet+x.yon*x.adet)}
  if(form.ad==='gider')D.g.push({id:id(),ad:x.ad,tutar:+x.tutar,d:x.d});
