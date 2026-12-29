@@ -60,7 +60,7 @@ b.mavi{color:#8fd0ff}b.yesil{color:#7be8a0}
 .toplam span,.sure span{font-size:15px;color:var(--m)}.toplam b{font-size:40px;line-height:1;font-weight:800;color:var(--p)}
 .sure b{font-size:28px;line-height:1;font-weight:800;color:#8fd0ff}.sure small{font-size:15px;font-weight:600}
 .isim{font-size:19px;font-weight:750;margin-bottom:6px;overflow-wrap:anywhere}
-.rozet{display:inline-block;margin:0 6px 2px 0;padding:3px 11px;border-radius:10px;font-size:14px;font-weight:700}.rozet.yas{background:#163f63;color:#b5defd}.rozet.boy{background:#2e3566;color:#ccd2ff}
+.rozet{display:inline-block;margin:0 6px 2px 0;padding:3px 11px;border-radius:10px;font-size:14px;font-weight:700}.rozet.gunluk{background:#1c5a32;color:#b9f5cd}.rozet.haftalik{background:#0e5a63;color:#a8f4fb}.rozet.aylik{background:#1b4a80;color:#c4e2ff}.rozet.yil{background:#4a2f73;color:#e2ceff}.rozet.boy{background:#2b454e;color:#d3e4e8}
 .adet{flex:none;text-align:right;font-size:34px;line-height:1;font-weight:800;color:#7be8d8}.adet small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--m)}
 .alis{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px;color:var(--m)}.alis b{font-size:17px;color:#ffb8a6}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -88,7 +88,14 @@ const bugun=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 const gun=d=>Math.round((Date.parse(bugun())-Date.parse(d))/864e5);
 const tarih=d=>d?d.split('-').reverse().join('.'):'';
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-function yas(b){if(b.yas===''||b.yas==null)return'yaş girilmedi';const d=new Date(b.tarih),n=new Date(bugun());let ay=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())ay--;ay=Math.max(0,ay)+ +b.yas;return ay<12?ay+' aylık':Math.floor(ay/12)+' yaş'+(ay%12?' '+ay%12+' ay':'')}
+// Yaş = alındığındaki yaş + o günden beri geçen ay ve gün (her gün kendiliğinden ilerler)
+function yas(b){if(b.yas===''||b.yas==null)return'yaş girilmedi';const d=new Date(b.tarih||bugun()),n=new Date(bugun());
+ const ekle=k=>{const y=d.getUTCFullYear(),m=d.getUTCMonth()+k;return Date.UTC(y,m,Math.min(d.getUTCDate(),new Date(Date.UTC(y,m+1,0)).getUTCDate()))};
+ let ay=(n.getUTCFullYear()-d.getUTCFullYear())*12+n.getUTCMonth()-d.getUTCMonth();if(ekle(ay)>n)ay--;
+ let gn=ay<0?0:Math.round((n-ekle(ay))/864e5);ay=Math.max(0,ay)+Math.floor(+b.yas);gn+=Math.round((+b.yas%1)*30);if(gn>=30){ay++;gn-=30}
+ const y=Math.floor(ay/12),a=ay%12;
+ if(!gn)return !ay?'yeni doğan':!y?a+' aylık':y+' yaş'+(a?' '+a+' ay':'');
+ return !ay?(gn<7?gn+' günlük':gn%7?Math.floor(gn/7)+' hafta '+gn%7+' gün':gn/7+' haftalık'):[y?y+' yaş':'',a?a+' ay':'',gn+' gün'].filter(Boolean).join(' ')}
 const top_=(a,f)=>a.reduce((x,y)=>x+(+f(y)||0),0);
 function alertBox(m){const d=document.createElement('div');d.className='c';d.textContent=m;d.style.cssText='position:fixed;left:14px;right:14px;bottom:76px;z-index:9';document.body.append(d);setTimeout(()=>d.remove(),2600)}
 const inp=(k,l,t='text',v='',x='')=>{if(PARA.test(k)){t='text';x=x.replace(/(min|step|inputmode)="[^"]*"/g,'')+' inputmode="decimal"'}return `<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" ${x}></label>`};
@@ -102,9 +109,9 @@ function ekran(){
   const o=ozet(D),son=D.t.map(t=>t.d).sort().pop();
   return `<h1>${esc(D.ad)}</h1><div class="c hero ${durum(son)[1]}" style="${suRenk(son)}"><div class="su" aria-hidden="true"><svg viewBox="0 0 800 14" preserveAspectRatio="none"><path d="M0 7Q50 -5 100 7T200 7T300 7T400 7T500 7T600 7T700 7T800 7V14H0Z"/></svg></div><div class="m">Akvaryum temizliği (su değişimi)</div>${son?`<div class="etiket">${durum(son)[0]}</div><div class="big ${durum(son)[1]}">${gun(son)}</div><div class="alt">${gun(son)===0?'gün · Bugün temizlendi':'gündür temizlenmiyor'}</div><div class="m">Son temizlik: ${tarih(son)}</div>`:'<div class="alt bosluk">Henüz temizlik kaydı yok</div>'}
   ${son===bugun()?'':'<button class="p" data-a="yaptim">Bugün temizledim</button>'}<button data-a="ac" data-f="temiz">Son temizlik gününü seç</button></div>
-  <div class="c bilgi"><div class="toplam"><span>Balık sayısı</span><b>${o.adet}</b></div>${D.b.filter(b=>b.adet>0).map(b=>`<div class="balik"><div><div class="isim">${esc(b.tur)}</div>${rozet(yas(b),'yas')}${b.boy?rozet(esc(b.boy)+' cm','boy'):''}</div><div class="adet">${b.adet}<small>adet</small></div></div>`).join('')}<div class="sure"><span>Bu balıklar sende</span><b>${ilkGun()?gun(ilkGun())+' <small>gündür</small>':'<small>henüz balık yok</small>'}</b></div></div>
+  <div class="c bilgi"><div class="toplam"><span>Balık sayısı</span><b>${o.adet}</b></div>${D.b.filter(b=>b.adet>0).map(b=>`<div class="balik"><div><div class="isim">${esc(b.tur)}</div>${yasRozet(b)}${b.boy?rozet(esc(b.boy)+' cm','boy'):''}</div><div class="adet">${b.adet}<small>adet</small></div></div>`).join('')}<div class="sure"><span>Bu balıklar sende</span><b>${ilkGun()?gun(ilkGun())+' <small>gündür</small>':'<small>henüz balık yok</small>'}</b></div></div>
   <div class="menu"><button data-a="ac" data-f="ayar">Tank adı ve tarih</button><button data-a="ac" data-f="bitir">Balıkları değiştiriyorum</button><button data-a="ac" data-f="gecmis">+ Önceki balıklarımı ekle</button></div>`}
- if(tab==='balik')return `<h1>Balıklarım</h1><button class="p" data-a="ac" data-f="balik">+ Balık ekle</button>`+(D.b.length?D.b.map(b=>`<div class="c"><div class="r ust"><div><div class="ad">${esc(b.tur)}</div><div>${rozet(yas(b),'yas')}${b.boy?rozet(esc(b.boy)+' cm','boy'):''}</div>${+b.fiyat?`<div class="alis"><span>Alış <b>${tl(b.fiyat)}</b></span>${alinan(b)?`<span>Tanesi <b>${tl(b.fiyat/alinan(b))}</b></span>`:''}</div>`:''}${b.not?`<div class="m">${esc(b.not)}</div>`:''}</div><div class="say">${b.adet}<small>adet</small></div></div>
+ if(tab==='balik')return `<h1>Balıklarım</h1><button class="p" data-a="ac" data-f="balik">+ Balık ekle</button>`+(D.b.length?D.b.map(b=>`<div class="c"><div class="r ust"><div><div class="ad">${esc(b.tur)}</div><div>${yasRozet(b)}${b.boy?rozet(esc(b.boy)+' cm','boy'):''}</div>${+b.fiyat?`<div class="alis"><span>Alış <b>${tl(b.fiyat)}</b></span>${alinan(b)?`<span>Tanesi <b>${tl(b.fiyat/alinan(b))}</b></span>`:''}</div>`:''}${b.not?`<div class="m">${esc(b.not)}</div>`:''}</div><div class="say">${b.adet}<small>adet</small></div></div>
   ${bSatis(b).length?`<div class="satis">${satisOzet(bSatis(b))}</div>`:''}<div class="isl">${b.adet>0?`<button data-a="ac" data-f="sat" data-i="${b.id}">Sat</button>`:''}<button data-a="ac" data-f="adet" data-i="${b.id}">Doğum / ölüm</button><button data-a="ac" data-f="balik" data-i="${b.id}">Düzenle</button><button data-a="ilan" data-i="${b.id}">İlan</button>${sil('b',b.id)}</div></div>`).join(''):`<div class="c m">Henüz balık yok. "+ Balık ekle" ile başla.</div>`);
  if(tab==='para'){const satir=(ad,d,tutar,sinif,k,i,ek)=>`<div class="r satir"><div><b>${ad}</b>${ek?`<div class="ek2">${ek}</div>`:''}<div class="m">${tarih(d)}</div></div><div class="tut ${sinif}">${tl(tutar)}</div>${sil(k,i)}</div>`,
   bolum=(ad,liste,sinif,bos,f)=>`<div class="c"><div class="m">${ad}</div><div class="big ${sinif}">${tl(top_(liste,x=>x.tutar))}</div>${[...liste].reverse().map(f).join('')||`<div class="m">${bos}</div>`}</div>`;
@@ -138,6 +145,8 @@ function satisOzet(l){const f=(t,ad)=>{const a=l.filter(x=>tip(x)===t&&+x.adet);
 const alinan=b=>+(b.alinan??b.ilk??b.adet)||0;
 const alisYazi=(p,n)=>n>0&&p>0?`<b>${tl(p/n)}</b> tanesi<br>${n} balık · toplam ${tl(p)}`:'Toplam fiyatı yazınca tane fiyatı burada çıkar.';
 const rozet=(m,k)=>`<span class="rozet ${k}">${m}</span>`;
+// Yaş etiketi rengi: günlük, haftalık, aylık, yaş
+const yasRozet=b=>{const m=yas(b);return rozet(m,m==='yaş girilmedi'?'boy':m.includes('yaş')?'yil':/ay(lık| |$)/.test(m)?'aylik':m.includes('hafta')?'haftalik':'gunluk')};
 const bSatis=b=>D.s.filter(x=>x.bid?x.bid===b.id:x.tur===b.tur);
 function hesapla(){const f=document.getElementById('f'),a=document.getElementById('alissonuc'),y=document.getElementById('satsonuc');
  if(f&&a){const b=form.i&&bul(),n=+f.adet.value||0;a.innerHTML=alisYazi(say(f.fiyat.value)||0,b?alinan(b)+n-b.adet:n)}
