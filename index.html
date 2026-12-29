@@ -95,7 +95,7 @@ function ekran(){
   <div class="c"><div class="r"><span>Balık sayısı</span><b>${o.adet}</b></div><div class="r"><span>Bu balıklar sende</span><b>${ilkGun()?gun(ilkGun())+' gündür':'henüz balık yok'}</b></div></div>
   ${para(o)}<div class="menu"><button data-a="ac" data-f="ayar">Tank adı ve tarih</button><button data-a="ac" data-f="bitir">Balıkları değiştiriyorum</button><button data-a="ac" data-f="gecmis">+ Önceki balıklarımı ekle</button></div>
   ${D.eski.length?'<h1>Önceki balıklarım</h1>'+[...D.eski].reverse().map(eskiKart).join(''):''}`}
- if(tab==='balik')return `<h1>Balıklarım</h1><button class="p" data-a="ac" data-f="balik">+ Balık ekle</button>`+(D.b.length?D.b.map(b=>`<div class="c"><div class="r ust"><div><div class="ad">${esc(b.tur)}</div><div class="m">${yas(b)}${b.boy?' · '+esc(b.boy)+' cm':''}${b.not?' · '+esc(b.not):''}${+b.fiyat?' · alış '+tl(b.fiyat):''}</div></div><div class="say">${b.adet}<small>adet</small></div></div>
+ if(tab==='balik')return `<h1>Balıklarım</h1><button class="p" data-a="ac" data-f="balik">+ Balık ekle</button>`+(D.b.length?D.b.map(b=>`<div class="c"><div class="r ust"><div><div class="ad">${esc(b.tur)}</div><div class="m">${yas(b)}${b.boy?' · '+esc(b.boy)+' cm':''}${b.not?' · '+esc(b.not):''}${+b.fiyat?' · alış '+tl(b.fiyat)+(alinan(b)?' (tanesi '+tl(b.fiyat/alinan(b))+')':''):''}</div></div><div class="say">${b.adet}<small>adet</small></div></div>
   ${bSatis(b).length?`<div class="satis">${satisOzet(bSatis(b))}</div>`:''}<div class="isl">${b.adet>0?`<button data-a="ac" data-f="sat" data-i="${b.id}">Sat</button>`:''}<button data-a="ac" data-f="adet" data-i="${b.id}">Doğum / ölüm</button><button data-a="ac" data-f="balik" data-i="${b.id}">Düzenle</button><button data-a="ilan" data-i="${b.id}">İlan</button>${sil('b',b.id)}</div></div>`).join(''):`<div class="c m">Henüz balık yok. "+ Balık ekle" ile başla.</div>`);
  if(tab==='para'){const satir=(ad,d,tutar,sinif,k,i,ek)=>`<div class="r satir"><div><b>${ad}</b>${ek?`<div class="ek2">${ek}</div>`:''}<div class="m">${tarih(d)}</div></div><div class="tut ${sinif}">${tl(tutar)}</div>${sil(k,i)}</div>`,
   bolum=(ad,liste,sinif,bos,f)=>`<div class="c"><div class="m">${ad}</div><div class="big ${sinif}">${tl(top_(liste,x=>x.tutar))}</div>${[...liste].reverse().map(f).join('')||`<div class="m">${bos}</div>`}</div>`;
@@ -122,8 +122,13 @@ const TIP={tane:'Tek tek',toplu:'Toplu',karisik:'Karışık toplu'};
 function satisOzet(l){const f=(t,ad)=>{const a=l.filter(x=>tip(x)===t&&+x.adet);if(!a.length)return'';const n=top_(a,x=>x.adet),p=top_(a,x=>x.tutar),ayni=new Set(a.map(x=>kurus(x.tutar/x.adet))).size===1;
   return `<div class="r"><span>${ad}<div class="m">${n} adet · toplam ${tl(p)}</div></span><b>${tl(p/n)}<small>${ayni?'tanesi':'tanesi, ortalama'}</small></b></div>`};
  return f('tane','Tek tek sattığın')+f('toplu','Toplu sattığın')}
+// Alışta tane fiyatı: toplam ödenen / satın alınan adet (doğumlar sayılmaz)
+const alinan=b=>+(b.alinan??b.ilk??b.adet)||0;
+const alisYazi=(p,n)=>n>0&&p>0?`<b>${tl(p/n)}</b> tanesi<br>${n} balık · toplam ${tl(p)}`:'Toplam fiyatı yazınca tane fiyatı burada çıkar.';
 const bSatis=b=>D.s.filter(x=>x.bid?x.bid===b.id:x.tur===b.tur);
-function hesapla(){const f=document.getElementById('f'),y=document.getElementById('satsonuc');if(!f||!y)return;const n=+f.adet.value||0,p=+f.tutar.value||0,tk=f.tip.value==='tane';
+function hesapla(){const f=document.getElementById('f'),a=document.getElementById('alissonuc'),y=document.getElementById('satsonuc');
+ if(f&&a){const b=form.i&&bul(),n=+f.adet.value||0;a.innerHTML=alisYazi(+f.fiyat.value||0,b?alinan(b)+n-b.adet:n)}
+ if(!f||!y)return;const n=+f.adet.value||0,p=+f.tutar.value||0,tk=f.tip.value==='tane';
  document.getElementById('fiyatad').textContent=tk?'Tanesi kaç TL?':'Hepsine toplam kaç TL aldın?';
  y.innerHTML=n&&p?`<b>${tl(tk?p:p/n)}</b> tanesi<br><b>${tl(tk?n*p:p)}</b> toplam`:'Fiyatı yazınca tanesi ve toplamı burada çıkar.'}
 document.addEventListener('input',hesapla);
@@ -131,7 +136,7 @@ const formlar={
  balik(){const b=bul()||{tur:'Kafalı yunus',adet:1,yas:'',tarih:bugun(),fiyat:'',boy:'',not:''},ozel=!TURLER.includes(b.tur),yil=b.yas!==''&&b.yas>0&&!(b.yas%12);
   return kutu(form.i?'Balığı düzenle':'Balık ekle',`<div class="m">Hangi balık?</div>`+cip('tur',TURLER.map(t=>[t,t]),ozel?'Diğer':b.tur)+`<input name="ozel" aria-label="Başka tür adı" placeholder="Diğer ise adını yaz" value="${esc(ozel?b.tur:'')}">`+
   `<label>Kaç tane?</label><div class="adim"><button type="button" data-a="adim" data-k="-1">−</button><input name="adet" type="number" min="0" value="${b.adet}" required><button type="button" data-a="adim" data-k="1">+</button></div>`+
-  inp('yasS',form.i?'Aldığında kaç aylık / yaşındaydı?':'Kaç aylık / yaşında?','number',b.yas===''?'':(yil?b.yas/12:b.yas),'min="0" inputmode="numeric" placeholder="Bilmiyorsan boş bırak"')+cip('birim',[['1','Aylık'],['12','Yaşında']],yil?'12':'1')+inp('fiyat','Bunlara toplam ne ödedin? (TL)','number',b.fiyat,'min="0" step="any" inputmode="decimal"')+
+  inp('yasS',form.i?'Aldığında kaç aylık / yaşındaydı?':'Kaç aylık / yaşında?','number',b.yas===''?'':(yil?b.yas/12:b.yas),'min="0" inputmode="numeric" placeholder="Bilmiyorsan boş bırak"')+cip('birim',[['1','Aylık'],['12','Yaşında']],yil?'12':'1')+inp('fiyat','Bunlara toplam ne ödedin? (TL)','number',b.fiyat,'min="0" step="any" inputmode="decimal"')+`<div class="sonuc" id="alissonuc" aria-live="polite">${alisYazi(+b.fiyat||0,alinan(b))}</div>`+
   `<details><summary>Daha fazla (tarih, boy, not)</summary>`+inp('tarih','Ne zaman aldın?','date',b.tarih,'required')+inp('boy','Boyu (cm)','number',b.boy,'min="0" step="0.5"')+inp('not','Not','text',b.not)+`</details>`)},
  sat(){const b=bul();return kutu(esc(b.tur)+' sat',`<div class="m">Nasıl sattın?</div>`+cip('tip',[['tane','Tek tek'],['toplu','Toplu']],'tane')+
   `<label>Kaç tane? (elde ${b.adet})</label><div class="adim"><button type="button" data-a="adim" data-k="-1">−</button><input name="adet" aria-label="Kaç tane" type="number" min="1" max="${b.adet}" value="1" required><button type="button" data-a="adim" data-k="1">+</button></div>`+
@@ -168,9 +173,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  else if(a==='yukle'){const file=dosya.files[0];if(file)return file.text().then(geri);return geri(yapistir.value)}
  ciz();scrollTo(0,0)});
 document.addEventListener('submit',e=>{e.preventDefault();const x=Object.fromEntries(new FormData(e.target)),b=form.i&&bul();
- if(form.ad==='balik'){const r={id:b?b.id:id(),tur:x.tur==='Diğer'&&x.ozel.trim()?x.ozel.trim():x.tur,adet:+x.adet,yas:x.yasS===''?'':x.yasS*x.birim,tarih:x.tarih,fiyat:x.fiyat,boy:x.boy,not:x.not};r.ilk=b?Math.max(0,(+b.ilk||b.adet)+r.adet-b.adet):r.adet;b?Object.assign(b,r):D.b.push(r);tab='balik'}
+ if(form.ad==='balik'){const r={id:b?b.id:id(),tur:x.tur==='Diğer'&&x.ozel.trim()?x.ozel.trim():x.tur,adet:+x.adet,yas:x.yasS===''?'':x.yasS*x.birim,tarih:x.tarih,fiyat:x.fiyat,boy:x.boy,not:x.not};r.ilk=b?Math.max(0,(+b.ilk||b.adet)+r.adet-b.adet):r.adet;r.alinan=b?Math.max(0,alinan(b)+r.adet-b.adet):r.adet;b?Object.assign(b,r):D.b.push(r);tab='balik'}
  if(form.ad==='sat'){const c=Math.min(+x.adet,b.adet);b.adet-=c;if(c>0)D.s.push({id:id(),bid:b.id,tur:b.tur,adet:c,tip:x.tip,tutar:kurus(x.tip==='tane'?c*x.tutar:x.tutar),d:x.d})}
- if(form.ad==='adet'){if(x.yon>0)b.ilk=(+b.ilk||b.adet)+ +x.adet;b.adet=Math.max(0,b.adet+x.yon*x.adet)}
+ if(form.ad==='adet'){b.alinan=alinan(b);if(x.yon>0)b.ilk=(+b.ilk||b.adet)+ +x.adet;b.adet=Math.max(0,b.adet+x.yon*x.adet)}
  if(form.ad==='gider')D.g.push({id:id(),ad:x.ad,tutar:+x.tutar,d:x.d});
  if(form.ad==='temiz'){D.t=D.t.filter(t=>t.d<x.d);D.t.push({id:id(),is:'Temizlik',d:x.d})};
  if(form.ad==='yenitank'){const t=yeniTank(x.ad);t.litre=x.litre;R.tanks.push(t);R.i=R.tanks.length-1;D=t;tab='ozet'}
