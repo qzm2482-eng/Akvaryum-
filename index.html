@@ -127,7 +127,7 @@ function ekran(){
   (top_(D.b,b=>b.fiyat)?`<div class="c"><div class="m">Balık alışı</div><div class="big w">${tl(top_(D.b,b=>b.fiyat))}</div>${D.b.filter(b=>+b.fiyat).map(b=>`<div class="r satir"><div><b>${esc(b.tur)}</b><div class="m">${tarih(b.tarih)}</div></div><div class="tut w">${tl(b.fiyat)}</div></div>`).join('')}</div>`:'')+
   bolum('Yem, ilaç, malzeme',D.g,'w','Kayıt yok.',x=>satir(esc(x.ad),x.d,x.tutar,'w','g',x.id))+
   gecmisBolum()}
- return `<h1>Hesap ve yedek</h1>${hesapKutu()}<div class="c">Hesaba girmediysen bilgiler yalnızca bu telefonda durur. Ne olur ne olmaz, ara sıra yedek al.<button class="p" data-a="indir">Yedeği dosya olarak indir</button><button class="p" data-a="kopya">Yedeği yazı olarak kopyala</button></div>
+ return `<h1>Hesap ve yedek</h1>${uygulamaKutu()}${hesapKutu()}<div class="c">Hesaba girmediysen bilgiler yalnızca bu telefonda durur. Ne olur ne olmaz, ara sıra yedek al.<button class="p" data-a="indir">Yedeği dosya olarak indir</button><button class="p" data-a="kopya">Yedeği yazı olarak kopyala</button></div>
   <div class="c"><b>Yedekten geri yükle</b><label>Dosya seç<input type="file" id="dosya" accept=".json,.txt"></label><label>ya da yedek yazısını yapıştır<textarea id="yapistir" rows="3"></textarea></label><button data-a="yukle">Geri yükle</button></div>
   <div class="c"><b>Temizlik geçmişi</b>${[...D.t].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,30).map(t=>`<div class="r"><span>${esc(t.is)}<div class="m">${tarih(t.d)}</div></span>${sil('t',t.id)}</div>`).join('')||'<div class="m">Kayıt yok.</div>'}</div>`}
 
@@ -174,6 +174,11 @@ function tankRozet(t){const d=tankGunu(t),g=Math.max(0,gun(d)),m=yas({yas:0,tari
  if(m.includes('yaş'))return rozet((/^\d+ yaş$/.test(m)?m.replace('yaş','yıllık'):m.replace('yaş','yıl'))+' tank','yil');
  if(/ay(lık| |$)/.test(m))return rozet(m+' tank','aylik');
  return rozet(g?g+' günlük tank':'bugün kuruldu',g<7?'gunluk':'haftalik')}
+// Uygulamayı kullanmaya başlama günü: ilk kez hesaplanınca saklanır; eski kullanımda en eski kaydın eklendiği andan bulunur
+function kurulumGunu(){if(/^\d{4}-\d\d-\d\d$/.test(R.kurulum))return R.kurulum;
+ const ms=[...R.tanks,...R.gecmis,...R.tanks.flatMap(t=>[...t.b,...t.s,...t.g,...t.t]),...R.gecmis.flatMap(a=>a.b)].map(x=>parseInt(String(x.id).slice(0,-3),36)).filter(n=>n>17e11&&n<=Date.now());
+ R.kurulum=new Date(Math.min(Date.now(),...ms)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);yaz();return R.kurulum}
+function uygulamaKutu(){const d=kurulumGunu();return `<div class="c"><div class="m">Uygulamayı kullanıyorsun</div><div class="sureyazi">${Math.max(0,gun(d))+1} gündür</div><div class="m">Başlangıç: ${tarih(d)}</div></div>`}
 const bSatis=b=>D.s.filter(x=>x.bid?x.bid===b.id:x.tur===b.tur);
 function hesapla(){const f=document.getElementById('f'),a=document.getElementById('alissonuc'),y=document.getElementById('satsonuc');
  if(f&&a){const b=form.i&&bul(),n=+f.adet.value||0;a.innerHTML=alisYazi(say(f.fiyat.value)||0,b?alinan(b)+n-b.adet:n)}
@@ -255,6 +260,7 @@ async function baglan(){if(!window.FIREBASE)return;const yukle=a=>new Promise((o
  try{await yukle('app');await yukle('auth');await yukle('firestore');firebase.initializeApp(window.FIREBASE);auth=firebase.auth();
   auth.onAuthStateChanged(u=>{if(birak)birak();kisi=u;ref=null;if(u){const d=firebase.firestore().collection('akvaryum').doc(u.uid);birak=d.onSnapshot({includeMetadataChanges:true},sn=>{if(!sn.metadata.fromCache)ref=d;esitle(sn)},()=>{dur='Bu hesabın girme izni yok';tazele()})}tazele()})}catch(e){}}
 baglan();
+kurulumGunu();
 ciz();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!form)ciz()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
