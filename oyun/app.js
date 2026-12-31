@@ -57,7 +57,9 @@ function secretFor(id){const g=H.g;if(!g||g.type==='is')return{};
  if(g.type==='ss'||g.type==='yk')return id===g.teller&&!g.over?{word:g.word,ban:g.ban,cat:g.cat}:{};
  if(g.type==='cs'){if(!g.ids.includes(id))return{};const spy=g.spies.includes(id);return{spy,loc:spy?null:g.loc}}
  return{role:g.roles[id]||null}}
+const LOBI='aileoyun26/lobi-kzm9/';
 function publish(){if(!isHost())return;const st=publicState();save();send('state',st,true);
+ const ad=JSON.stringify({room,name:(pl(me.id)||me).name,n:H.players.length,game:H.g?H.g.type:H.sel||null});clients.forEach(c=>c.connected&&c.publish(LOBI+room,ad,{qos:0,retain:false}));
  H.players.forEach(p=>{if(p.id!==me.id)send('p/'+p.id,{at:st.at,...secretFor(p.id)},true)});
  secret={at:st.at,...secretFor(me.id)};onState({...st})}
 function onUp(m){if(!isHost()||typeof m.id!=='string'||!/^[a-z0-9]{8}$/.test(m.id))return;
@@ -125,12 +127,22 @@ const clockText=()=>sEnd===Infinity?'∞':Math.max(0,Math.ceil((sEnd-Date.now())
 const chips=(label,vals,key,fmt=v=>v)=>R(h('p',{},label),vals.map(v=>B(fmt(v),()=>{H[key]=v;save();render()},H[key]===v?'on':'')));
 
 function nameScreen(){const i=h('input',{placeholder:'Adını yaz',maxlength:'14'});i.value=me.name;
- const go=()=>{const v=i.value.trim();if(!v){i.focus();return}me.name=v;set('me',me);start()};
+ const go=()=>{const v=i.value.trim();if(!v){i.focus();return}me.name=v;set('me',me);room?start():roomsScreen()};
  i.onkeydown=e=>{if(e.key==='Enter')go()};
  const player=room&&!isHost();
- show(h('h1',{},'🎉 Aile Oyun Gecesi'),h('div',{class:'role '+(player?'oyuncu':'mod')},player?'👤 OYUNCUSUN':'👑 MODERATÖRSÜN'),
-  h('p',{},player?'Davet edildin. Adını yaz ve katıl.':'Oyunu sen yöneteceksin. Davet aldıysan burada oda açma, gelen linke dokun.'),
-  i,B(player?'👤 Oyuncu olarak katıl':'👑 Moderatör olarak oda aç',go,'big '+(player?'ok':'go')))}
+ show(h('h1',{},'🎉 Aile Oyun Gecesi'),player?h('div',{class:'role oyuncu'},'👤 OYUNCUSUN'):null,
+  h('p',{},player?'Davet edildin. Adını yaz ve katıl.':'Adını yaz, sonra bir odaya katıl ya da oda kur.'),
+  i,B(player?'👤 Oyuncu olarak katıl':'Odaları gör →',go,'big '+(player?'ok':'go')))}
+let lob=[],rooms={},lobT;
+function roomsScreen(){
+ if(!window.mqtt){show(h('h2',{},'Bağlantı yüklenmedi, sayfayı yenile'));return}
+ lob=BROKERS.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:1500,connectTimeout:6000});c.on('connect',()=>c.subscribe(LOBI+'+'));c.on('error',()=>{});
+  c.on('message',(t,buf,pk)=>{if(pk&&pk.retain)return;try{const m=JSON.parse(buf);if(/^[a-z0-9]{6}$/.test(m.room))rooms[m.room]={...m,t:Date.now()}}catch(e){}});return c});
+ let last='';const leave=()=>{clearInterval(lobT);lob.forEach(c=>{try{c.end(true)}catch(e){}})};
+ const draw_=()=>{const list=Object.values(rooms).filter(x=>Date.now()-x.t<12000),sig=JSON.stringify(list.map(x=>[x.room,x.name,x.n,x.game]));if(sig===last)return;last=sig;
+  show(h('h2',{},'🚪 Oyun Odaları'),list.length?R(list.map(x=>B(`👑 Moderatör: ${String(x.name).slice(0,14)} • ${+x.n||1} kişi${NAMES[x.game]?' • '+NAMES[x.game]:''} — Katıl`,()=>{leave();room=x.room;location.hash='o-'+room;start()},'big ok'))):h('p',{},'Açık oda aranıyor… Moderatörün sayfası açık olunca burada görünür.'),
+   R(B('➕ Oda kur (moderatör sen olursun)',()=>{leave();start()},'big go'),B('✏️ İsmimi değiştir',()=>{leave();nameScreen()})))};
+ draw_();lobT=setInterval(draw_,1000)}
 function start(){if(!room){room=rid(6);H={room,at:Date.now(),players:[{id:me.id,name:me.name,team:0}],score:[0,0],used:{},round:0,g:null,sure:60,pas:3,letter:'Rastgele',tot:{},cat:'Hepsi',teller:me.id,spies:1,min:5};save();location.hash='o-'+room}
  if(isHost()){pl(me.id).name=me.name;save()}
  connect();render();if(isHost())publish()}
@@ -147,7 +159,7 @@ function menuView(host){const close=()=>{newAsk=false;menu=false;newName=null;re
   R(B('İsmi kaydet',()=>{const v=i.value.trim().slice(0,14);if(!v)return;me.name=v;set('me',me);if(host){pl(me.id).name=v;publish()}else sendJoin();close()},'big ok'),
   host&&S.game?B('Oyunu bitir, ana sayfaya dön',()=>{menu=false;board=false;lobby()},'big no'):null,
   B('🏆 Puan Tablosu',()=>{menu=false;board=true;redraw()},'big'),
-  host?B(newAsk?'⚠️ Tekrar bas: bu oda kapanacak':'🆕 Yeni oda aç',()=>{if(!newAsk){newAsk=true;redraw();return}try{localStorage.removeItem('ao_host')}catch(e){}location.href=location.pathname},'big'):B(newAsk?'⚠️ Tekrar bas: bu odadan çıkacaksın':'🆕 Kendi odamı aç',()=>{if(!newAsk){newAsk=true;redraw();return}location.href=location.pathname},'big'),
+  host?B(newAsk?'⚠️ Tekrar bas: bu oda kapanacak':'🚪 Odayı kapat, odalara dön',()=>{if(!newAsk){newAsk=true;redraw();return}try{localStorage.removeItem('ao_host')}catch(e){}location.href=location.pathname+'?odalar'},'big'):B(newAsk?'⚠️ Tekrar bas: bu odadan çıkacaksın':'🚪 Odalar (başka odaya geç / oda kur)',()=>{if(!newAsk){newAsk=true;redraw();return}location.href=location.pathname+'?odalar'},'big'),
   host?B('← Ana sayfa / geri',()=>{page=null;board=false;close()},'big go'):B('← Geri dön',()=>{board=false;close()},'big go')))}
 function render(){
  document.getElementById('home').hidden=!S;
@@ -242,11 +254,11 @@ setInterval(()=>{if(!clients.length)return;sendAns();if(isHost())publish();else 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clients.length){reconnect();awake()}});
 addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6})$/)||[])[1];if(r&&r!==room)location.reload()});
 
-if(H&&!room&&me.name&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room}
-me.name&&room?start():nameScreen();
+if(H&&!room&&me.name&&location.search!=='?odalar'&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room}
+me.name&&room?start():me.name&&location.search==='?odalar'?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=14,$id=x=>document.getElementById(x);
+const VER=15,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
