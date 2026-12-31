@@ -101,6 +101,7 @@ function isView(host,g,i){
   e.oninput=()=>{draft.a[k]=e.value;clearTimeout(typeT);typeT=setTimeout(sendAns,500)};return e});
  show(h('h2',{},NAMES.is),h('div',{class:'word'},'Harf: '+i.letter),h('h2',{id:'clock'},clockText()),
   h('div',{class:'grid',id:'isform','data-seq':S.seq,'data-done':draft.done},inputs),h('p',{id:'cnt'},count),
+  draft.done?[h('h2',{},'🏆 Puan Tablosu'),table()]:null,
   R(draft.done?h('p',{},'Cevabın gönderildi, diğerleri bekleniyor.'):B('✔ Bitirdim',()=>{draft.done=true;sendAns();lastSig='';render()},'big ok'),host?B('Süreyi bitir',()=>{H.g.end=Date.now()+2500;publish()},'no'):null))}
 
 /* ---------- ekranlar ---------- */
@@ -121,14 +122,24 @@ function start(){if(!room){room=rid(6);H={room,at:Date.now(),players:[{id:me.id,
  connect();render();if(isHost())publish()}
 
 let lastSig='';
+let menu=false,newName=null;
+function menuView(host){const close=()=>{menu=false;newName=null;redraw()};
+ const i=h('input',{maxlength:'14',placeholder:'Adın'});i.value=newName??me.name;i.oninput=()=>newName=i.value;
+ show(h('h2',{},'🏠 Menü'),h('p',{},'İsmin yanlışsa düzelt:'),i,
+  R(B('İsmi kaydet',()=>{const v=i.value.trim().slice(0,14);if(!v)return;me.name=v;set('me',me);if(host){pl(me.id).name=v;publish()}else sendJoin();close()},'big ok'),
+  host&&S.game?B('Oyunu bitir, ana sayfaya dön',()=>{menu=false;board=false;lobby()},'big no'):null,
+  B('🏆 Puan Tablosu',()=>{menu=false;board=true;redraw()},'big'),
+  host?B('← Ana sayfa / geri',()=>{page=null;board=false;close()},'big go'):B('← Geri dön',()=>{board=false;close()},'big go')))}
 function render(){
- const sig=JSON.stringify([S&&{...S,at:0,left:0},secret&&{...secret,at:0},showRole,entered,page,board,catI,answers,isHost()&&[H.sure,H.pas,H.cat,H.teller,H.spies,H.times,H.letter,H.cat,H.pas]]);
+ document.getElementById('home').hidden=!S;
+ const sig=JSON.stringify([menu,S&&{...S,at:0,left:0},secret&&{...secret,at:0},showRole,entered,page,board,catI,answers,isHost()&&[H.sure,H.pas,H.cat,H.teller,H.spies,H.times,H.letter,H.cat,H.pas]]);
  if(sig===lastSig)return;lastSig=sig;
  if(!S){show(h('h2',{},'Odaya bağlanılıyor…'),h('p',{},'Moderatörün sayfası açık olmalı.'),R(B('Yeniden dene',()=>location.reload())));return}
  const host=isHost(),g=S.game,i=S.info;
  if(!host&&!S.players.some(p=>p.id===me.id)){show(h('h2',{},'Moderatöre katılıyorsun…'),h('p',{},'Birkaç saniye bekle.'));return}
  const key=g?g+S.round:'';
  if(key!==drawnKey){drawnKey=key;showRole=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+ if(menu)return menuView(host);
  if(board)return boardView(host);
  if(!g){entered=0;return host?hostLobby():show(h('h2',{},'Bekleme odası'),h('p',{},'Moderatör oyunu seçiyor…'),h('h2',{},'🏆 Puan Tablosu'),table())}
  if(!host&&entered!==key){show(h('h1',{},'🔔 Oyun başlıyor!'),h('div',{class:'word'},NAMES[g]),B('GİR →',()=>{entered=key;render()},'big go'));return}
@@ -204,3 +215,19 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 
 if(H&&!room&&me.name&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room}
 me.name&&room?start():nameScreen();
+
+/* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
+const VER=3,$id=x=>document.getElementById(x);
+let lastSec=-1,ac;
+addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
+function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
+setInterval(()=>{const on=!!(S&&S.game&&S.info&&!S.info.over&&sEnd!==Infinity),l=on?Math.max(0,Math.ceil((sEnd-Date.now())/1000)):0,bar=$id('bar'),edge=$id('edge'),vv=window.visualViewport;
+ bar.hidden=!on;edge.hidden=!(on&&l<=10&&l>0);$id('count').textContent=on&&l<=5&&l>0?l:'';
+ bar.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');bar.className=l<=10?'red':'';
+ if(vv){bar.style.top=edge.style.top=vv.offsetTop+'px';edge.style.height=vv.height+'px';$id('count').style.top=(vv.offsetTop+44)+'px'}
+ if(on&&l!==lastSec&&l<=10&&l>0)beep(l<=5?900:600,.12);lastSec=l},200);
+document.getElementById('home').onclick=()=>{menu=!menu;newName=null;redraw()};
+/* yeni sürüm kontrolü */
+async function checkVer(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const busy=S&&S.game&&S.info&&!S.info.over,u=$id('upd');
+ u.hidden=!(j.v>VER)||!!busy;u.onclick=()=>location.replace(location.pathname+'?v='+j.v+location.hash)}catch(e){}}
+setInterval(checkVer,15000);checkVer();
