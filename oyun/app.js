@@ -141,13 +141,13 @@ const gone=()=>connAt>0&&Date.now()-Math.max(connAt,lastLive)>10000;
 function stepDown(){try{localStorage.removeItem('ao_host')}catch(e){}location.reload()}
 function takeOver(){const o=S||{};set('host',{room,at:Date.now(),since:Date.now(),players:(o.players||[]).filter(p=>p.id!==me.id).concat({id:me.id,name:me.name,team:0}),score:o.score||[0,0],tot:o.tot||{},used:{},round:Date.now()%100000,g:null,sure:60,pas:3,letter:'Rastgele',cat:'Hepsi',teller:me.id,spies:1,min:5,goal:o.goal||0});location.reload()}
 const takeBtn=()=>null;
-function menuView(host){const close=()=>{menu=false;newName=null;redraw()};
+function menuView(host){const close=()=>{newAsk=false;menu=false;newName=null;redraw()};
  const i=h('input',{maxlength:'14',placeholder:'Adın'});i.value=newName??me.name;i.oninput=()=>newName=i.value;
  show(h('h2',{},'🏠 Menü • '+(host?'👑 Moderatörsün':'👤 Oyuncusun')),h('p',{},'İsmin yanlışsa düzelt:'),i,
   R(B('İsmi kaydet',()=>{const v=i.value.trim().slice(0,14);if(!v)return;me.name=v;set('me',me);if(host){pl(me.id).name=v;publish()}else sendJoin();close()},'big ok'),
   host&&S.game?B('Oyunu bitir, ana sayfaya dön',()=>{menu=false;board=false;lobby()},'big no'):null,
   B('🏆 Puan Tablosu',()=>{menu=false;board=true;redraw()},'big'),
-  host?B(newAsk?'⚠️ Tekrar bas: bu oda kapanacak':'🆕 Yeni oda aç',()=>{if(!newAsk){newAsk=true;redraw();return}try{localStorage.removeItem('ao_host')}catch(e){}location.href=location.pathname},'big'):null,
+  host?B(newAsk?'⚠️ Tekrar bas: bu oda kapanacak':'🆕 Yeni oda aç',()=>{if(!newAsk){newAsk=true;redraw();return}try{localStorage.removeItem('ao_host')}catch(e){}location.href=location.pathname},'big'):B(newAsk?'⚠️ Tekrar bas: bu odadan çıkacaksın':'🆕 Kendi odamı aç',()=>{if(!newAsk){newAsk=true;redraw();return}location.href=location.pathname},'big'),
   host?B('← Ana sayfa / geri',()=>{page=null;board=false;close()},'big go'):B('← Geri dön',()=>{board=false;close()},'big go')))}
 function render(){
  document.getElementById('home').hidden=!S;
@@ -246,7 +246,7 @@ if(H&&!room&&me.name&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room
 me.name&&room?start():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=13,$id=x=>document.getElementById(x);
+const VER=14,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
