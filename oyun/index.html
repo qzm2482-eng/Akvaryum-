@@ -45,13 +45,16 @@ body.compact p{margin:0;font-size:12px}body.compact button{padding:9px}body.comp
 .ans{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
 .cell{border-radius:6px;padding:1px 4px;min-width:0;line-height:1}.cell small{display:block;font-size:8px;line-height:9px;opacity:.8}.cell span{display:block;font-size:12px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cut{text-decoration:line-through}
 .role{width:100%;max-width:440px;border-radius:14px;padding:14px;font-size:28px;font-weight:900}.role.oyuncu{background:#1fa35b}.role.mod{background:#ff7a1a}
+.card{position:relative;background:#2a2356;border:2px solid #4a3f8a;border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:172px;min-width:0}
+.card.own{border-color:#ffd23f}.card.new{border-style:dashed;font-size:20px}.card .ico{font-size:38px;line-height:44px}.card b{font-size:14px}.card span{font-size:15px;font-weight:700}.card small{opacity:.7}.card button.ok{width:100%;padding:9px}
+.card .close{position:absolute;top:5px;right:5px;padding:5px 10px;background:#d63a4a}
 </style>
 </head>
 <body>
 <div id="net"></div><div id="bar" hidden></div><div id="edge" hidden></div><div id="count"></div><button id="home" hidden>🏠</button><button id="upd" hidden>🔄 Yeni güncelleme var — GÜNCELLE</button>
 <main id="app" style="display:contents"></main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="data.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

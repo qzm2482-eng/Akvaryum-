@@ -42,7 +42,7 @@ function send(topic,msg,retain){msg.mid=rid(10);const s=JSON.stringify(msg);clie
 /* ---------- oyuncu tarafı ---------- */
 let S=null,secret=null,entered=0,sEnd=0,lastSeen=0,showRole=false,drawnKey='';
 const sendJoin=()=>me.name&&room&&!isHost()&&send('up',{t:'join',id:me.id,name:me.name});
-function onState(m){if(S&&m.at<S.at)return;if(S&&m.at>S.at)lastLive=Date.now();S=m;lastSeen=Date.now();sEnd=m.left==null?Infinity:Date.now()+m.left*1000;render()}
+function onState(m){if(m.closed){if(!isHost())location.href=location.pathname+'?odalar';return}if(S&&m.at<S.at)return;if(S&&m.at>S.at)lastLive=Date.now();S=m;lastSeen=Date.now();sEnd=m.left==null?Infinity:Date.now()+m.left*1000;render()}
 function onSecret(m){if(secret&&m.at<secret.at)return;secret=m;render()}
 const act=a=>{if(isHost())onUp({t:'act',id:me.id,a,seq:S&&S.seq});else send('up',{t:'act',id:me.id,a,seq:S&&S.seq})};
 
@@ -133,15 +133,31 @@ function nameScreen(){const i=h('input',{placeholder:'Adını yaz',maxlength:'14
  show(h('h1',{},'🎉 Aile Oyun Gecesi'),player?h('div',{class:'role oyuncu'},'👤 OYUNCUSUN'):null,
   h('p',{},player?'Davet edildin. Adını yaz ve katıl.':'Adını yaz, sonra bir odaya katıl ya da oda kur.'),
   i,B(player?'👤 Oyuncu olarak katıl':'Odaları gör →',go,'big '+(player?'ok':'go')))}
-let lob=[],rooms={},lobT;
+let lob=[],rooms={},lobT,browsing=false;
+const own=()=>{const o=get('host');return o&&o.room?o:null};
+function leaveLobby(){clearInterval(lobT);lob.forEach(c=>{try{c.end(true)}catch(e){}});lob=[];browsing=false}
+function enter(x){leaveLobby();if(x===room){menu=false;redraw();return}if(room){location.hash='o-'+x;return}room=x;location.hash='o-'+x;H=get('host');start()}
+function createRoom(){leaveLobby();if(!room){start();return}location.href=location.pathname+'?yeni'}
+function closeRoom(){const o=own();if(!o)return;const msg=JSON.stringify({closed:true,at:Date.now(),host:me.id,mid:rid(10)});
+ lob.forEach(c=>c.publish('aileoyun26/'+o.room+'/state',msg,{qos:1,retain:true}));
+ delete rooms[o.room];try{localStorage.removeItem('ao_host')}catch(e){}
+ if(o.room===room){H=null;setTimeout(()=>location.href=location.pathname+'?odalar',700)}}
 function roomsScreen(){
  if(!window.mqtt){show(h('h2',{},'Bağlantı yüklenmedi, sayfayı yenile'));return}
+ leaveLobby();browsing=true;rooms={};document.body.classList.remove('compact');
+ for(const x of['home','bar','edge'])document.getElementById(x).hidden=true;
  lob=BROKERS.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:1500,connectTimeout:6000});c.on('connect',()=>c.subscribe(LOBI+'+'));c.on('error',()=>{});
   c.on('message',(t,buf,pk)=>{if(pk&&pk.retain)return;try{const m=JSON.parse(buf);if(/^[a-z0-9]{6}$/.test(m.room))rooms[m.room]={...m,t:Date.now()}}catch(e){}});return c});
- let last='';const leave=()=>{clearInterval(lobT);lob.forEach(c=>{try{c.end(true)}catch(e){}})};
- const draw_=()=>{const list=Object.values(rooms).filter(x=>Date.now()-x.t<12000),sig=JSON.stringify(list.map(x=>[x.room,x.name,x.n,x.game]));if(sig===last)return;last=sig;
-  show(h('h2',{},'🚪 Oyun Odaları'),list.length?R(list.map(x=>B(`👑 Moderatör: ${String(x.name).slice(0,14)} • ${+x.n||1} kişi${NAMES[x.game]?' • '+NAMES[x.game]:''} — Katıl`,()=>{leave();room=x.room;location.hash='o-'+room;start()},'big ok'))):h('p',{},'Açık oda aranıyor… Moderatörün sayfası açık olunca burada görünür.'),
-   R(B('➕ Oda kur (moderatör sen olursun)',()=>{leave();start()},'big go'),B('✏️ İsmimi değiştir',()=>{leave();nameScreen()})))};
+ let last='',ask=false;
+ const card=(x,mine)=>{const g=NAMES[x.game],[icon,...words]=(g||'⏳ Oyun seçiliyor').split(' ');
+  return h('div',{class:'card'+(mine?' own':'')},mine?B(ask?'Sil?':'✕',()=>{if(!ask){ask=true;draw_();return}ask=false;closeRoom();draw_()},'close'):null,
+   h('div',{class:'ico'},icon),h('b',{},words.join(' ')),h('span',{},'👑 '+String(x.name).slice(0,14)),h('small',{},mine?'Senin odan':(+x.n||1)+' kişi'),B('🚪 GİR',()=>enter(x.room),'ok'))};
+ function draw_(){const o=own(),list=Object.values(rooms).filter(x=>Date.now()-x.t<12000&&!(o&&x.room===o.room)),
+   mine=o?{room:o.room,name:me.name,n:o.players.length,game:o.g?o.g.type:o.sel}:null,sig=JSON.stringify([ask,mine,list.map(x=>[x.room,x.name,x.n,x.game])]);
+  if(sig===last)return;last=sig;
+  show(h('h2',{},'🎮 Oyun Odaları'),h('div',{class:'grid'},mine?card(mine,true):h('div',{class:'card new',on:createRoom},h('div',{class:'ico'},'➕'),h('b',{},'Oda kur')),list.map(x=>card(x,false))),
+   list.length?null:h('p',{},'Başkasının odası, sayfası açıkken burada görünür.'),
+   R(room?B('← Geri',()=>{leaveLobby();menu=false;redraw()},'sm'):null,B('✏️ '+me.name,()=>{leaveLobby();room?(menu=true,redraw()):nameScreen()},'sm')))}
  draw_();lobT=setInterval(draw_,1000)}
 function start(){if(!room){room=rid(6);H={room,at:Date.now(),players:[{id:me.id,name:me.name,team:0}],score:[0,0],used:{},round:0,g:null,sure:60,pas:3,letter:'Rastgele',tot:{},cat:'Hepsi',teller:me.id,spies:1,min:5};save();location.hash='o-'+room}
  if(isHost()){pl(me.id).name=me.name;save()}
@@ -159,9 +175,10 @@ function menuView(host){const close=()=>{newAsk=false;menu=false;newName=null;re
   R(B('İsmi kaydet',()=>{const v=i.value.trim().slice(0,14);if(!v)return;me.name=v;set('me',me);if(host){pl(me.id).name=v;publish()}else sendJoin();close()},'big ok'),
   host&&S.game?B('Oyunu bitir, ana sayfaya dön',()=>{menu=false;board=false;lobby()},'big no'):null,
   B('🏆 Puan Tablosu',()=>{menu=false;board=true;redraw()},'big'),
-  host?B(newAsk?'⚠️ Tekrar bas: bu oda kapanacak':'🚪 Odayı kapat, odalara dön',()=>{if(!newAsk){newAsk=true;redraw();return}try{localStorage.removeItem('ao_host')}catch(e){}location.href=location.pathname+'?odalar'},'big'):B(newAsk?'⚠️ Tekrar bas: bu odadan çıkacaksın':'🚪 Odalar (başka odaya geç / oda kur)',()=>{if(!newAsk){newAsk=true;redraw();return}location.href=location.pathname+'?odalar'},'big'),
+  B('🎮 Oyun odaları',()=>{menu=false;roomsScreen()},'big'),
   host?B('← Ana sayfa / geri',()=>{page=null;board=false;close()},'big go'):B('← Geri dön',()=>{board=false;close()},'big go')))}
 function render(){
+ if(browsing)return;
  document.getElementById('home').hidden=!S;
  const sig=JSON.stringify([newAsk,inside,peek,sure,gone(),menu,S&&{...S,at:0,left:0},secret&&{...secret,at:0},showRole,entered,page,board,catI,answers,isHost()&&[H.sure,H.pas,H.cat,H.teller,H.spies,H.times,H.letter,H.cat,H.pas]]);
  if(sig===lastSig)return;lastSig=sig;
@@ -254,15 +271,14 @@ setInterval(()=>{if(!clients.length)return;sendAns();if(isHost())publish();else 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clients.length){reconnect();awake()}});
 addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6})$/)||[])[1];if(r&&r!==room)location.reload()});
 
-if(H&&!room&&me.name&&location.search!=='?odalar'&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room}
-me.name&&room?start():me.name&&location.search==='?odalar'?roomsScreen():nameScreen();
+me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=15,$id=x=>document.getElementById(x);
+const VER=16,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
-setInterval(()=>{const on=!!(S&&S.game&&S.info&&!S.info.over&&sEnd!==Infinity),l=on?Math.max(0,Math.ceil((sEnd-Date.now())/1000)):0,bar=$id('bar'),edge=$id('edge'),vv=window.visualViewport;
+setInterval(()=>{const on=!browsing&&!!(S&&S.game&&S.info&&!S.info.over&&sEnd!==Infinity),l=on?Math.max(0,Math.ceil((sEnd-Date.now())/1000)):0,bar=$id('bar'),edge=$id('edge'),vv=window.visualViewport;
  bar.hidden=!on;edge.hidden=!(on&&l<=10&&l>0);$id('count').textContent=on&&l<=5&&l>0?l:'';
  bar.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');bar.className=l<=10?'red':'';
  if(vv){bar.style.top=edge.style.top=vv.offsetTop+'px';edge.style.height=vv.height+'px';$id('count').style.top=(vv.offsetTop+44)+'px'}
