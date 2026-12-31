@@ -275,7 +275,7 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=18,$id=x=>document.getElementById(x);
+const VER=19,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
@@ -287,5 +287,5 @@ setInterval(()=>{const on=!browsing&&!!(S&&S.game&&S.info&&!S.info.over&&sEnd!==
 document.getElementById('home').onclick=()=>{menu=!menu;newName=null;redraw()};
 /* yeni sürüm kontrolü */
 async function checkVer(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const busy=S&&S.game&&S.info&&!S.info.over&&S.players.some(p=>p.id===me.id),u=$id('upd');
- u.hidden=!(j.v>VER)||!!busy;u.onclick=()=>location.replace(location.pathname+'?v='+j.v+location.hash)}catch(e){}}
+ u.hidden=!(j.v>VER)||!!busy;u.onclick=()=>{u.textContent='⏳ Güncelleniyor…';location.replace(location.pathname+'?v='+j.v+'&t='+Date.now()+location.hash)}}catch(e){}}
 setInterval(checkVer,15000);checkVer();
