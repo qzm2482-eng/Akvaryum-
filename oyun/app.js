@@ -26,6 +26,15 @@ function connect(){
   c.on('message',(t,buf)=>{let m;try{m=JSON.parse(buf)}catch(e){return}if(!m||seen.has(m.mid))return;seen.add(m.mid);if(seen.size>800)seen=new Set([...seen].slice(-300));
    if(t===T('up'))onUp(m);else if(t===T('state'))onState(m);else onSecret(m)});
   return c})}
+let lastRe=0,downAt=0;
+function reconnect(){if(!room||!me.name||Date.now()-lastRe<4000)return;lastRe=Date.now();clients.forEach(c=>{try{c.end(true)}catch(e){}});connect();dot()}
+let wl;async function awake(){try{if(isHost()&&!document.hidden&&(!wl||wl.released))wl=await navigator.wakeLock.request('screen')}catch(e){}}
+addEventListener('pointerdown',awake);addEventListener('online',()=>reconnect());addEventListener('pageshow',e=>{if(e.persisted)reconnect()});
+/* katılana kadar sık dene; bağlantı ölmüşse baştan kur */
+setInterval(()=>{if(!clients.length)return;const joined=isHost()||S&&S.players.some(p=>p.id===me.id);
+ if(!joined)sendJoin();
+ downAt=up()?0:downAt||Date.now();
+ if(downAt&&Date.now()-downAt>7000||!isHost()&&Date.now()-Math.max(lastSeen,lastRe)>12000){downAt=0;reconnect()}},1500);
 const up=()=>clients.filter(c=>c.connected).length;
 function dot(){NET.textContent=up()?'🟢 Bağlı':'🔴 Bağlanıyor…'}
 function send(topic,msg,retain){msg.mid=rid(10);const s=JSON.stringify(msg);clients.forEach(c=>c.connected&&c.publish(T(topic),s,{qos:1,retain:!!retain}))}
@@ -136,10 +145,10 @@ function render(){
  if(sig===lastSig)return;lastSig=sig;
  if(!S){show(h('h2',{},'Odaya bağlanılıyor…'),h('p',{},'Moderatörün sayfası açık olmalı.'),R(B('Yeniden dene',()=>location.reload())));return}
  const host=isHost(),g=S.game,i=S.info;
- if(!host&&!S.players.some(p=>p.id===me.id)){show(h('h2',{},'Moderatöre katılıyorsun…'),h('p',{},'Birkaç saniye bekle.'));return}
+ if(menu)return menuView(host);
+ if(!host&&!S.players.some(p=>p.id===me.id)){show(h('h2',{},'Moderatöre katılıyorsun…'),h('p',{},'5 saniyeden uzun sürerse: moderatör oyun sayfasını ekranda açık tutmalı.'),R(B('🔄 Tekrar dene',()=>{reconnect();sendJoin()},'big go'),B('✏️ İsmimi değiştir',()=>{menu=true;redraw()},'big')));return}
  const key=g?g+S.round:'';
  if(key!==drawnKey){drawnKey=key;showRole=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
- if(menu)return menuView(host);
  if(board)return boardView(host);
  if(!g){entered=0;return host?hostLobby():show(h('h2',{},'Bekleme odası'),h('p',{},'Moderatör oyunu seçiyor…'),h('h2',{},'🏆 Puan Tablosu'),table())}
  if(!host&&entered!==key){show(h('h1',{},'🔔 Oyun başlıyor!'),h('div',{class:'word'},NAMES[g]),B('GİR →',()=>{entered=key;render()},'big go'));return}
@@ -210,14 +219,14 @@ setInterval(()=>{const c=document.getElementById('clock');if(c)c.textContent=clo
  if(S&&S.game==='is'&&sEnd!==Infinity&&Date.now()>=sEnd&&draft.seq===S.seq&&!draft.done&&!S.info.over){draft.done=true;sendAns();lastSig='';render()}},250);
 setInterval(()=>{if(!clients.length)return;sendAns();if(isHost())publish();else if(!S||!S.players.some(p=>p.id===me.id)||Date.now()-lastSeen>9000)sendJoin();
  if(!isHost()&&S&&Date.now()-lastSeen>9000)NET.textContent='🟠 Moderatör bekleniyor'; else dot()},3000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clients.length){clients.forEach(c=>c.connected||c.reconnect());isHost()?publish():sendJoin()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&clients.length){reconnect();awake()}});
 addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6})$/)||[])[1];if(r&&r!==room)location.reload()});
 
 if(H&&!room&&me.name&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room}
 me.name&&room?start():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=3,$id=x=>document.getElementById(x);
+const VER=4,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
@@ -228,6 +237,6 @@ setInterval(()=>{const on=!!(S&&S.game&&S.info&&!S.info.over&&sEnd!==Infinity),l
  if(on&&l!==lastSec&&l<=10&&l>0)beep(l<=5?900:600,.12);lastSec=l},200);
 document.getElementById('home').onclick=()=>{menu=!menu;newName=null;redraw()};
 /* yeni sürüm kontrolü */
-async function checkVer(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const busy=S&&S.game&&S.info&&!S.info.over,u=$id('upd');
+async function checkVer(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const busy=S&&S.game&&S.info&&!S.info.over&&S.players.some(p=>p.id===me.id),u=$id('upd');
  u.hidden=!(j.v>VER)||!!busy;u.onclick=()=>location.replace(location.pathname+'?v='+j.v+location.hash)}catch(e){}}
 setInterval(checkVer,15000);checkVer();
