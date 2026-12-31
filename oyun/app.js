@@ -101,10 +101,9 @@ function sendAns(){if(!S||S.game!=='is'||!S.info||S.info.over||draft.seq!==S.seq
 function isView(host,g,i){
  if(i.over){
   if(!answers){show(h('h2',{},`Harf ${i.letter} • 🏆 Puan Tablosu`),table(),R(B('📝 Cevaplara bak',()=>{answers=true;catI=0;redraw()},'big'),host?B('Yeni harf →',startIS,'ok'):null,host?B('Ana sayfa',lobby):null));return}
-  document.body.classList.add('compact');
-  show(h('p',{},`Harf ${i.letter} • `+(host?'Yanlışa dokun: silinir / geri gelir':'Cevaplar')),
-   (i.table||[]).map(t=>h('div',{class:'who'},h('div',{class:'whoh'},h('b',{},nameOf(t.id)),h('b',{},t.sum+' puan')),
-    h('div',{class:'ans'},t.c.map((c,n)=>h('div',{class:'cell p'+c[1],on:()=>host&&c[0]&&toggle(t.id,n)},h('small',{},CATS[n]+' '+c[1]),h('span',{class:host&&H.g.void.includes(t.id+':'+n)?'cut':''},c[0]||'—')))))),
+  show(h('h2',{},`Harf ${i.letter} • Cevaplar`),host?h('p',{},'Yanlış cevaba dokun: puanı silinir (tekrar dokun, geri gelir).'):null,
+   CATS.map((cat,n)=>h('div',{class:'catrow'},h('h2',{},cat),h('div',{},(i.table||[]).map(t=>{const c=t.c[n];
+    return h('div',{class:'chip p'+c[1]+(host&&H.g.void.includes(t.id+':'+n)?' cut':''),on:()=>host&&c[0]&&toggle(t.id,n)},`${nameOf(t.id)}: ${c[0]||'—'} (${c[1]})`)})))),
    R(B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go')));return}
  answers=false;
  if(draft.seq!==S.seq)draft={seq:S.seq,a:[],done:false};
@@ -274,7 +273,7 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=16,$id=x=>document.getElementById(x);
+const VER=17,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
