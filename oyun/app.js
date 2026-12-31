@@ -177,6 +177,8 @@ function setupView(g){tOf(g);const n=H.players.length,need={cs:3,vk:5}[g]||1,tur
  const pick=(label,vals,cur,f,fmt=v=>v)=>[h('p',{},label),R(vals.map(v=>B(fmt(v),()=>{f(v);save();redraw()},v===cur?'on sm':'sm')))];
  show(h('h2',{},NAMES[g]),
   pick('Süre',TIMES[g],H.times[g],v=>H.times[g]=v,tText),
+  h('h2',{},'⏱ '+(H.times[g]?Math.floor(H.times[g]/60)+' dk '+H.times[g]%60+' sn':'Sınırsız')),
+  R([[-60,'−1 dk'],[-10,'−10 sn'],[10,'+10 sn'],[60,'+1 dk']].map(([d,t])=>B(t,()=>{H.times[g]=Math.min(3600,Math.max(10,H.times[g]+d));save();redraw()},'sm'))),
   g==='is'?[h('p',{},'Harf'),h('div',{class:'letters'},['Rastgele',...LETTERS].map(l=>B(l==='Rastgele'?'🎲':l,()=>{H.letter=l;save();redraw()},H.letter===l?'on':'')))]:null,
   turn?[h('p',{},'Kim anlatacak?'),drop(H.players.map(p=>[p.id,p.name+' ('+'AB'[p.team]+' takımı)']),H.teller,v=>H.teller=v)]:null,
   turn?R(B('Anlatanın takımını değiştir',()=>{const p=pl(H.teller)||H.players[0];p.team=1-p.team;publish();redraw()},'sm')):null,
@@ -229,7 +231,7 @@ if(H&&!room&&me.name&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room
 me.name&&room?start():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=6,$id=x=>document.getElementById(x);
+const VER=7,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
