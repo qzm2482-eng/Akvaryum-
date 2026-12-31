@@ -97,11 +97,13 @@ function onAns(m){const g=H.g;if(!g||g.type!=='is'||g.over||m.seq!==g.seq||!Arra
  if(g.done.length>=H.players.length)endIS();else if(m.done&&!was)publish()}
 function sendAns(){if(!S||S.game!=='is'||!S.info||S.info.over||draft.seq!==S.seq)return;const m={t:'ans',id:me.id,seq:draft.seq,a:CATS.map((_,k)=>draft.a[k]||''),done:draft.done};isHost()?onAns(m):send('up',m)}
 function isView(host,g,i){
- if(i.over){const k=Math.min(catI,CATS.length-1),move=d=>()=>{catI=(k+d+CATS.length)%CATS.length;redraw()};
+ if(i.over){
   if(!answers){show(h('h2',{},`Harf ${i.letter} • 🏆 Puan Tablosu`),table(),R(B('📝 Cevaplara bak',()=>{answers=true;catI=0;redraw()},'big'),host?B('Yeni harf →',startIS,'ok'):null,host?B('Ana sayfa',lobby):null));return}
-  show(R(B('◀',move(-1)),h('h2',{style:'flex:1'},`${CATS[k]} ${k+1}/${CATS.length}`),B('▶',move(1))),
-   h('div',{class:'tbl'},(i.table||[]).map(t=>h('div',{class:'line p'+t.c[k][1]},h('span',{},`${nameOf(t.id)}: ${t.c[k][0]||'—'}`),h('b',{style:'margin-left:auto'},String(t.c[k][1])),host&&t.c[k][0]?B(H.g.void.includes(t.id+':'+k)?'↩':'✖',()=>toggle(t.id,k),'x'):null))),
-   host?h('p',{},'✖ puanı siler, ↩ geri getirir.'):null,R(B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go')));return}
+  document.body.classList.add('compact');
+  show(h('p',{},`Harf ${i.letter} • `+(host?'Yanlışa dokun: silinir / geri gelir':'Cevaplar')),
+   (i.table||[]).map(t=>h('div',{class:'who'},h('div',{class:'whoh'},h('b',{},nameOf(t.id)),h('b',{},t.sum+' puan')),
+    h('div',{class:'ans'},t.c.map((c,n)=>h('div',{class:'cell p'+c[1],on:()=>host&&c[0]&&toggle(t.id,n)},h('small',{},CATS[n]+' '+c[1]),h('span',{class:host&&H.g.void.includes(t.id+':'+n)?'cut':''},c[0]||'—')))))),
+   R(B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go')));return}
  answers=false;
  if(draft.seq!==S.seq)draft={seq:S.seq,a:[],done:false};
  const count=`Bitiren: ${i.done.length}/${S.players.length}`,old=document.getElementById('isform');
@@ -148,6 +150,7 @@ function render(){
  document.getElementById('home').hidden=!S;
  const sig=JSON.stringify([inside,peek,sure,gone(),menu,S&&{...S,at:0,left:0},secret&&{...secret,at:0},showRole,entered,page,board,catI,answers,isHost()&&[H.sure,H.pas,H.cat,H.teller,H.spies,H.times,H.letter,H.cat,H.pas]]);
  if(sig===lastSig)return;lastSig=sig;
+ document.body.classList.remove('compact');
  if(!S){show(h('h2',{},'Odaya bağlanılıyor…'),h('p',{},'Moderatörün sayfası açık olmalı.'),R(B('Yeniden dene',()=>location.reload(),'big go')),takeBtn());return}
  const host=isHost(),g=S.game,i=S.info;
  const nk=g?g+S.round:'';if(nk&&nk!==roundKey){menu=false;board=false}roundKey=nk;
@@ -240,7 +243,7 @@ if(H&&!room&&me.name&&Date.now()-H.at<216e5){room=H.room;location.hash='o-'+room
 me.name&&room?start():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=10,$id=x=>document.getElementById(x);
+const VER=11,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}

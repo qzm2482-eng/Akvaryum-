@@ -40,13 +40,17 @@ select{width:100%;max-width:440px;padding:11px;border-radius:12px;font:700 17px 
 #net{z-index:9}
 #home{position:fixed;left:8px;top:50px;z-index:9;padding:8px 14px;font-size:22px}
 .x{padding:6px 12px;font-size:16px;background:#14102b;min-width:44px}.line{align-items:center}
+body.compact p{margin:0;font-size:12px}body.compact button{padding:9px}body.compact{padding:22px 6px 6px;gap:3px}body.compact #home{display:none}
+.who{width:100%;max-width:440px}.whoh{display:flex;justify-content:space-between;font-size:13px;line-height:15px;padding:0 4px;color:#ffd23f}
+.ans{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.cell{border-radius:6px;padding:1px 4px;min-width:0;line-height:1}.cell small{display:block;font-size:8px;line-height:9px;opacity:.8}.cell span{display:block;font-size:12px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cut{text-decoration:line-through}
 </style>
 </head>
 <body>
 <div id="net"></div><div id="bar" hidden></div><div id="edge" hidden></div><div id="count"></div><button id="home" hidden>🏠</button><button id="upd" hidden>🔄 Yeni güncelleme var — GÜNCELLE</button>
 <main id="app" style="display:contents"></main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="data.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="data.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
