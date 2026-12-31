@@ -20,13 +20,23 @@ button.on{background:#ffd23f;color:#14102b}
 .word{font-size:clamp(32px,11vw,60px);font-weight:900;color:#ffd23f;overflow-wrap:anywhere;width:100%}
 .ban{width:100%;font-size:23px;font-weight:700;background:#d63a4a;border-radius:10px;padding:3px}
 #net{position:fixed;top:4px;right:8px;font-size:12px;opacity:.8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:440px}
+.grid .wide{grid-column:1/-1;font-size:20px;padding:16px}
+.grid input{padding:10px;font-size:16px;min-width:0}
+.sm{padding:8px 11px;font-size:15px}
+.letters{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%;max-width:440px}
+.letters button{padding:8px 0;font-size:16px}
+.tbl{width:100%;max-width:440px;display:flex;flex-direction:column;gap:4px}
+.line{display:flex;justify-content:space-between;gap:8px;background:#2a2356;border-radius:9px;padding:7px 12px;font-size:16px;text-align:left}
+.line.mine{outline:2px solid #ffd23f}.p10{background:#1fa35b}.p5{background:#c96a12}.p0{background:#8f2e3b}
+select{width:100%;max-width:440px;padding:11px;border-radius:12px;font:700 17px system-ui;background:#fff;color:#14102b}
 </style>
 </head>
 <body>
 <div id="net"></div>
 <main id="app" style="display:contents"></main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
