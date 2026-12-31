@@ -87,7 +87,10 @@ const add=(ids,n)=>{H.tot=H.tot||{};ids.forEach(id=>H.tot[id]=(H.tot[id]||0)+n)}
 const CATS=['İsim','Şehir','Hayvan','Bitki','Eşya','Ülke','Meslek','Yemek','Ünlü'],LETTERS=[...'ABCÇDEFGHIİKLMNOPRSŞTUÜVYZ'];
 const norm=x=>String(x||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
 let draft={seq:0,a:[],done:false},typeT;
-function startIS(){let L=H.letter;if(L==='Rastgele'){H.letters=H.letters&&H.letters.length?H.letters:shuffle([...LETTERS]);L=H.letters.pop()}
+function startIS(){let L=H.letter,used=get('letters')||[];
+ /* çıkan harf, bütün alfabe dönene kadar tekrar gelmez (oda değişse de) */
+ if(L==='Rastgele'){let pool=LETTERS.filter(x=>!used.includes(x));if(!pool.length){used=used.slice(-8);pool=LETTERS.filter(x=>!used.includes(x))}L=pool[Math.random()*pool.length|0]}
+ set('letters',used.filter(x=>x!==L).concat(L));H.letter='Rastgele';/* elle seçilen harf tek tur geçerli */
  H.round++;H.g={type:'is',letter:L,ans:{},done:[],void:[],end:tOf('is')?Date.now()+tOf('is')*1000:0,seq:H.round*1000,over:false,table:null};publish()}
 function score(){const g=H.g,first=norm(g.letter),ids=H.players.map(p=>p.id).filter(id=>g.ans[id]);H.tot=H.tot||{};
  const ok=(id,k)=>{const v=norm(g.ans[id][k]);return v.startsWith(first)&&v.length>1&&!g.void.includes(id+':'+k)?v:''};
@@ -278,7 +281,7 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=20,$id=x=>document.getElementById(x);
+const VER=21,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
