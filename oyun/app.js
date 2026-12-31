@@ -72,7 +72,7 @@ function startVamp(){const ids=shuffle(H.players.filter(p=>p.id!==me.id).map(p=>
 const lobby=()=>{H.g=null;publish()};
 
 /* ---------- İSİM ŞEHİR HAYVAN ---------- */
-const CATS=['İsim','Şehir','Hayvan','Bitki','Eşya','Meslek','Yemek'],LETTERS=[...'ABCÇDEFGHIİKLMNOPRSŞTUÜVYZ'];
+const CATS=['İsim','Şehir','Hayvan','Bitki','Eşya','Ülke','Meslek','Yemek','Ünlü'],LETTERS=[...'ABCÇDEFGHIİKLMNOPRSŞTUÜVYZ'];
 const norm=x=>String(x||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('tr');
 let draft={seq:0,a:[],done:false},typeT;
 function startIS(){let L=H.letter;if(L==='Rastgele'){H.letters=H.letters&&H.letters.length?H.letters:shuffle([...LETTERS]);L=H.letters.pop()}
