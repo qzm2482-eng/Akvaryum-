@@ -52,7 +52,7 @@ const pl=id=>H.players.find(p=>p.id===id);
 let pubT=0;
 function publicState(){const g=H.g;return{at:++H.at,since:H.since||0,players:H.players.map(p=>({id:p.id,name:p.name,team:p.team})),host:me.id,sel:H.sel||null,goal:H.goal||0,score:H.score,tot:H.tot||{},game:g?g.type:null,
  left:g&&g.end?Math.max(0,Math.round((g.end-Date.now())/1000)):null,seq:g?g.seq:0,round:H.round,
- info:!g?null:g.type==='is'?{letter:g.letter,done:g.done,over:g.over,table:g.over?g.table:null}:g.type==='ss'||g.type==='yk'?{teller:g.teller,pts:g.pts,pas:g.pas,over:g.over,last:g.last}:{over:g.over,dead:g.dead,result:g.result,scored:g.scored}}}
+ info:!g?null:g.type==='is'?{letter:g.letter,done:g.done,over:g.over,win:!!g.win,table:g.over?g.table:null}:g.type==='ss'||g.type==='yk'?{teller:g.teller,pts:g.pts,pas:g.pas,over:g.over,last:g.last}:{over:g.over,dead:g.dead,result:g.result,scored:g.scored}}}
 function secretFor(id){const g=H.g;if(!g||g.type==='is')return{};
  if(g.type==='ss'||g.type==='yk')return id===g.teller&&!g.over?{word:g.word,ban:g.ban,cat:g.cat}:{};
  if(g.type==='cs'){if(!g.ids.includes(id))return{};const spy=g.spies.includes(id);return{spy,loc:spy?null:g.loc}}
@@ -100,13 +100,16 @@ function onAns(m){const g=H.g;if(!g||g.type!=='is'||g.over||m.seq!==g.seq||!Arra
 function sendAns(){if(!S||S.game!=='is'||!S.info||S.info.over||draft.seq!==S.seq)return;const m={t:'ans',id:me.id,seq:draft.seq,a:CATS.map((_,k)=>draft.a[k]||''),done:draft.done};isHost()?onAns(m):send('up',m)}
 function isView(host,g,i){
  if(i.over){
-  if(!answers){show(h('h2',{},`Harf ${i.letter} • 🏆 Puan Tablosu`),table(),R(B('📝 Cevaplara bak',()=>{answers=true;catI=0;redraw()},'big'),host?B('Yeni harf →',startIS,'ok'):null,host?B('Ana sayfa',lobby):null));return}
+  const hit=!!S.goal&&!i.win&&Math.max(0,...Object.values(S.tot||{}))>=S.goal,declare=()=>B('🎉 Kazananı açıkla',()=>{H.g.win=true;answers=false;peek=false;publish();redraw()},'big ok'),
+   warn=()=>hit?h('p',{},host?'🎯 Hedef puana ulaşıldı. Cevapları kontrol et, sonra kazananı açıkla.':'🎯 Hedef puana ulaşıldı, moderatör cevapları kontrol ediyor.'):null;
+  if(!answers){show(h('h2',{},`Harf ${i.letter} • 🏆 Puan Tablosu`),table(),warn(),R(B('📝 Cevaplara bak',()=>{answers=true;catI=0;redraw()},'big'),host?(hit?declare():B('Yeni harf →',startIS,'ok')):null,host&&!hit?B('Ana sayfa',lobby):null));return}
   const n=Math.min(catI,CATS.length-1),last=n===CATS.length-1,turn=d=>{catI=n+d;redraw();scrollTo(0,0)};
   show(h('p',{},`Harf ${i.letter} • Cevaplar`),h('h1',{},`${CATS[n]} (${n+1}/${CATS.length})`),
    h('div',{class:'onecat'},(i.table||[]).map(t=>{const c=t.c[n],cut=host&&H.g.void.includes(t.id+':'+n);
     return h('div',{class:'row1 p'+c[1],on:()=>host&&c[0]&&toggle(t.id,n)},h('span',{},nameOf(t.id)),h('b',{class:cut?'cut':''},c[0]||'—'),h('span',{},c[1]+(host&&c[0]?(cut?' ↩':' ✕'):'')))})),
    host?h('p',{},'Yanlış cevaba dokun: puanı silinir.'):null,
-   R(n?B('◀ Geri',()=>turn(-1),'big'):null,last?B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go'):B('İleri: '+CATS[n+1]+' ▶',()=>turn(1),'big ok')));return}
+   last?warn():null,
+   R(n?B('◀ Geri',()=>turn(-1),'big'):null,last&&host&&hit?declare():null,last?B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go'):B('İleri: '+CATS[n+1]+' ▶',()=>turn(1),'big ok')));return}
  answers=false;
  if(draft.seq!==S.seq)draft={seq:S.seq,a:[],done:false};
  const count=`Bitiren: ${i.done.length}/${S.players.length}`,old=document.getElementById('isform');
@@ -194,7 +197,7 @@ function render(){
  if(key!==drawnKey){drawnKey=key;showRole=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
  const sel=g||S.sel;
  if(!host&&!inside){if(sel){show(h('h2',{},g?'Oyun başladı!':'Moderatör oyun kurdu'),h('div',{class:'word'},NAMES[sel]),B('GİR →',()=>{inside=true;redraw()},'big go'));return}inside=true}
- if(S.goal&&(!g||(i.over&&g!=='cs')||(i.scored&&(g==='cs'||g==='vk')))&&!page){const top=Math.max(0,...Object.values(S.tot||{}));
+ if(S.goal&&(!g||(i.over&&g!=='cs'&&(g!=='is'||i.win))||(i.scored&&(g==='cs'||g==='vk')))&&!page){const top=Math.max(0,...Object.values(S.tot||{}));
   if(top>=S.goal){if(!peek)return winView(host,top)}else peek=false}
  if(!g){entered=0;return host?hostLobby():show(h('h2',{},'Bekleme odası'),h('p',{},S.sel?'Moderatör '+NAMES[S.sel]+' oyununu hazırlıyor…':'Moderatör oyunu seçiyor…'),h('h2',{},'🏆 Puan Tablosu'),table())}
  ({ss:turnView,yk:turnView,is:isView,cs:spyView,vk:vampView})[g](host,g,i)}
@@ -275,7 +278,7 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=19,$id=x=>document.getElementById(x);
+const VER=20,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
