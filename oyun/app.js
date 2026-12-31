@@ -101,10 +101,12 @@ function sendAns(){if(!S||S.game!=='is'||!S.info||S.info.over||draft.seq!==S.seq
 function isView(host,g,i){
  if(i.over){
   if(!answers){show(h('h2',{},`Harf ${i.letter} • 🏆 Puan Tablosu`),table(),R(B('📝 Cevaplara bak',()=>{answers=true;catI=0;redraw()},'big'),host?B('Yeni harf →',startIS,'ok'):null,host?B('Ana sayfa',lobby):null));return}
-  show(h('h2',{},`Harf ${i.letter} • Cevaplar`),host?h('p',{},'Yanlış cevaba dokun: puanı silinir (tekrar dokun, geri gelir).'):null,
-   CATS.map((cat,n)=>h('div',{class:'catrow'},h('h2',{},cat),h('div',{},(i.table||[]).map(t=>{const c=t.c[n];
-    return h('div',{class:'chip p'+c[1]+(host&&H.g.void.includes(t.id+':'+n)?' cut':''),on:()=>host&&c[0]&&toggle(t.id,n)},`${nameOf(t.id)}: ${c[0]||'—'} (${c[1]})`)})))),
-   R(B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go')));return}
+  const n=Math.min(catI,CATS.length-1),last=n===CATS.length-1,turn=d=>{catI=n+d;redraw();scrollTo(0,0)};
+  show(h('p',{},`Harf ${i.letter} • Cevaplar`),h('h1',{},`${CATS[n]} (${n+1}/${CATS.length})`),
+   h('div',{class:'onecat'},(i.table||[]).map(t=>{const c=t.c[n],cut=host&&H.g.void.includes(t.id+':'+n);
+    return h('div',{class:'row1 p'+c[1],on:()=>host&&c[0]&&toggle(t.id,n)},h('span',{},nameOf(t.id)),h('b',{class:cut?'cut':''},c[0]||'—'),h('span',{},c[1]+(host&&c[0]?(cut?' ↩':' ✕'):'')))})),
+   host?h('p',{},'Yanlış cevaba dokun: puanı silinir.'):null,
+   R(n?B('◀ Geri',()=>turn(-1),'big'):null,last?B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go'):B('İleri: '+CATS[n+1]+' ▶',()=>turn(1),'big ok')));return}
  answers=false;
  if(draft.seq!==S.seq)draft={seq:S.seq,a:[],done:false};
  const count=`Bitiren: ${i.done.length}/${S.players.length}`,old=document.getElementById('isform');
@@ -273,7 +275,7 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=17,$id=x=>document.getElementById(x);
+const VER=18,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}

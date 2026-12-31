@@ -50,13 +50,15 @@ body.compact p{margin:0;font-size:12px}body.compact button{padding:9px}body.comp
 .card .close{position:absolute;top:5px;right:5px;padding:5px 10px;background:#d63a4a}
 .catrow{width:100%;max-width:440px;text-align:center}.catrow h2{margin:6px 0 4px}.catrow>div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
 .chip{border-radius:10px;padding:8px 10px;font-size:15px;font-weight:700}
+.onecat{width:100%;max-width:440px;display:flex;flex-direction:column;gap:6px}
+.row1{display:grid;grid-template-columns:30% 1fr auto;gap:8px;align-items:center;border-radius:12px;padding:12px;font-size:16px;min-width:0}.row1>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row1 b{font-size:20px}
 </style>
 </head>
 <body>
 <div id="net"></div><div id="bar" hidden></div><div id="edge" hidden></div><div id="count"></div><button id="home" hidden>🏠</button><button id="upd" hidden>🔄 Yeni güncelleme var — GÜNCELLE</button>
 <main id="app" style="display:contents"></main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="data.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="data.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
