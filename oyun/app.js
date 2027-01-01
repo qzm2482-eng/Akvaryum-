@@ -112,7 +112,7 @@ function isView(host,g,i){
     return h('div',{class:'row1 p'+c[1],on:()=>host&&c[0]&&toggle(t.id,n)},h('span',{},nameOf(t.id)),h('b',{class:cut?'cut':''},c[0]||'—'),h('span',{},c[1]+(host&&c[0]?(cut?' ↩':' ✕'):'')))})),
    host?h('p',{},'Yanlış cevaba dokun: puanı silinir.'):null,
    last?warn():null,
-   R(n?B('◀ Geri',()=>turn(-1),'big'):null,last&&host&&hit?declare():null,last?B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go'):B('İleri: '+CATS[n+1]+' ▶',()=>turn(1),'big ok')));return}
+   R(B(n?'◀ Geri':'← Geri',()=>{if(n)turn(-1);else{answers=false;redraw()}},'big'),last&&host&&hit?declare():null,last?B('🏆 Puan Tablosu',()=>{answers=false;redraw()},'big go'):B('İleri: '+CATS[n+1]+' ▶',()=>turn(1),'big ok')));return}
  answers=false;
  if(draft.seq!==S.seq)draft={seq:S.seq,a:[],done:false};
  const count=`Bitiren: ${i.done.length}/${S.players.length}`,old=document.getElementById('isform');
@@ -139,7 +139,7 @@ function nameScreen(){const i=h('input',{placeholder:'Adını yaz',maxlength:'14
  const player=room&&!isHost();
  show(h('h1',{},'🎉 Aile Oyun Gecesi'),player?h('div',{class:'role oyuncu'},'👤 OYUNCUSUN'):null,
   h('p',{},player?'Davet edildin. Adını yaz ve katıl.':'Adını yaz, sonra bir odaya katıl ya da oda kur.'),
-  i,B(player?'👤 Oyuncu olarak katıl':'Odaları gör →',go,'big '+(player?'ok':'go')))}
+  i,B(player?'👤 Oyuncu olarak katıl':'Odaları gör →',go,'big '+(player?'ok':'go')),me.name&&!room?B('← Geri',roomsScreen,'big'):null)}
 let lob=[],rooms={},lobT,browsing=false;
 const own=()=>{const o=get('host');return o&&o.room?o:null};
 function leaveLobby(){clearInterval(lobT);lob.forEach(c=>{try{c.end(true)}catch(e){}});lob=[];browsing=false}
@@ -164,7 +164,7 @@ function roomsScreen(){
   if(sig===last)return;last=sig;
   show(h('h2',{},'🎮 Oyun Odaları'),h('div',{class:'grid'},mine?card(mine,true):h('div',{class:'card new',on:createRoom},h('div',{class:'ico'},'➕'),h('b',{},'Oda kur')),list.map(x=>card(x,false))),
    list.length?null:h('p',{},'Başkasının odası, sayfası açıkken burada görünür.'),
-   R(room?B('← Geri',()=>{leaveLobby();menu=false;redraw()},'sm'):null,B('✏️ '+me.name,()=>{leaveLobby();room?(menu=true,redraw()):nameScreen()},'sm')))}
+   R(B('← Geri',()=>{leaveLobby();if(room){menu=false;redraw()}else nameScreen()},'sm'),B('✏️ '+me.name,()=>{leaveLobby();room?(menu=true,redraw()):nameScreen()},'sm')))}
  draw_();lobT=setInterval(draw_,1000)}
 function start(){if(!room){room=rid(6);H={room,at:Date.now(),players:[{id:me.id,name:me.name,team:0}],score:[0,0],used:{},round:0,g:null,sure:60,pas:3,letter:'Rastgele',tot:{},cat:'Hepsi',teller:me.id,spies:1,min:5};save();location.hash='o-'+room}
  if(isHost()){pl(me.id).name=me.name;save()}
@@ -183,32 +183,33 @@ function menuView(host){const close=()=>{newAsk=false;menu=false;newName=null;re
   host&&S.game?B('Oyunu bitir, ana sayfaya dön',()=>{menu=false;board=false;lobby()},'big no'):null,
   B('🏆 Puan Tablosu',()=>{menu=false;board=true;redraw()},'big'),
   B('🎮 Oyun odaları',()=>{menu=false;roomsScreen()},'big'),
-  host?B('← Ana sayfa / geri',()=>{page=null;board=false;close()},'big go'):B('← Geri dön',()=>{board=false;close()},'big go')))}
+  host?B('← Geri',()=>{page=null;board=false;close()},'big go'):B('← Geri dön',()=>{board=false;close()},'big go')))}
 function render(){
  if(browsing)return;
  document.getElementById('home').hidden=!S;
  const sig=JSON.stringify([newAsk,inside,peek,sure,gone(),menu,S&&{...S,at:0,left:0},secret&&{...secret,at:0},showRole,entered,page,board,catI,answers,isHost()&&[H.sure,H.pas,H.cat,H.teller,H.spies,H.times,H.letter,H.cat,H.pas]]);
  if(sig===lastSig)return;lastSig=sig;
  document.body.classList.remove('compact');
- if(!S){show(h('h2',{},'Odaya bağlanılıyor…'),h('p',{},'Moderatörün sayfası açık olmalı.'),R(B('Yeniden dene',()=>location.reload(),'big go')),takeBtn());return}
+ if(!S){show(h('h2',{},'Odaya bağlanılıyor…'),h('p',{},'Moderatörün sayfası açık olmalı.'),R(B('Yeniden dene',()=>location.reload(),'big go')),takeBtn(),backBtn());return}
  const host=isHost(),g=S.game,i=S.info;
  const nk=g?g+S.round:'';if(nk&&nk!==roundKey){menu=false;board=false}roundKey=nk;
  if(menu)return menuView(host);
  if(board)return boardView(host);
- if(!host&&!S.players.some(p=>p.id===me.id)){show(h('h2',{},'Moderatöre katılıyorsun…'),h('p',{},'5 saniyeden uzun sürerse: moderatör oyun sayfasını ekranda açık tutmalı.'),R(B('🔄 Tekrar dene',()=>{reconnect();sendJoin()},'big go'),B('✏️ İsmimi değiştir',()=>{menu=true;redraw()},'big')),takeBtn());return}
+ if(!host&&!S.players.some(p=>p.id===me.id)){show(h('h2',{},'Moderatöre katılıyorsun…'),h('p',{},'5 saniyeden uzun sürerse: moderatör oyun sayfasını ekranda açık tutmalı.'),R(B('🔄 Tekrar dene',()=>{reconnect();sendJoin()},'big go'),B('✏️ İsmimi değiştir',()=>{menu=true;redraw()},'big')),takeBtn(),backBtn());return}
  const key=g?g+S.round:'';
  if(key!==drawnKey){drawnKey=key;showRole=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
  const sel=g||S.sel;
- if(!host&&!inside){if(sel){show(h('h2',{},g?'Oyun başladı!':'Moderatör oyun kurdu'),h('div',{class:'word'},NAMES[sel]),B('GİR →',()=>{inside=true;redraw()},'big go'));return}inside=true}
+ if(!host&&!inside){if(sel){show(h('h2',{},g?'Oyun başladı!':'Moderatör oyun kurdu'),h('div',{class:'word'},NAMES[sel]),B('GİR →',()=>{inside=true;redraw()},'big go'),backBtn());return}inside=true}
  if(S.goal&&(!g||(i.over&&g!=='cs'&&(g!=='is'||i.win))||(i.scored&&(g==='cs'||g==='vk')))&&!page){const top=Math.max(0,...Object.values(S.tot||{}));
   if(top>=S.goal){if(!peek)return winView(host,top)}else peek=false}
- if(!g){entered=0;return host?hostLobby():show(h('h2',{},'Bekleme odası'),h('p',{},S.sel?'Moderatör '+NAMES[S.sel]+' oyununu hazırlıyor…':'Moderatör oyunu seçiyor…'),h('h2',{},'🏆 Puan Tablosu'),table())}
+ if(!g){entered=0;return host?hostLobby():show(h('h2',{},'Bekleme odası'),h('p',{},S.sel?'Moderatör '+NAMES[S.sel]+' oyununu hazırlıyor…':'Moderatör oyunu seçiyor…'),h('h2',{},'🏆 Puan Tablosu'),table(),backBtn())}
  ({ss:turnView,yk:turnView,is:isView,cs:spyView,vk:vampView})[g](host,g,i)}
 const roster=(tap)=>R(S.players.map(p=>B(`${p.id===S.host?'👑 ':''}${p.name} (${'AB'[p.team]})`,tap?()=>tap(p.id):null)));
 
 /* görünüm durumu (her telefon kendi) */
 let page=null,board=false,catI=0,answers=false;
 const redraw=()=>{lastSig='';render()};
+const backBtn=()=>R(B('← Geri: Oyun odaları',roomsScreen,'sm'));
 const TIMES={ss:[60,90,120,180,0],yk:[60,90,120,180,0],is:[60,90,120,180,0],cs:[180,300,480,0],vk:[120,180,300,0]};
 const tOf=g=>{H.times=H.times||{ss:60,yk:60,is:60,cs:300,vk:0};return H.times[g]};
 const tText=v=>!v?'Sınırsız':v%60?v+' sn':v/60+' dk';
@@ -220,9 +221,9 @@ function hostLobby(){if(page)return setupView(page);
  show(h('h1',{},'🎉 Aile Oyun Gecesi'),share(),h('p',{},`${n} kişi: ${H.players.map(p=>p.name).join(', ')}`),
  h('div',{class:'grid'},B(NAMES.is,go('is'),'ok wide'),B(NAMES.ss,go('ss'),'go'),B(NAMES.yk,go('yk'),'no'),B(NAMES.cs,go('cs')),B(NAMES.vk,go('vk'))),
  h('p',{},'🎯 Bitiş puanı: '+(H.goal?H.goal:'Yok')),R(B('−1000',()=>{H.goal=Math.max(0,(H.goal||0)-1000);publish();redraw()},'sm'),B('+1000',()=>{H.goal=(H.goal||0)+1000;publish();redraw()},'sm')),
- R(boardBtn()))}
+ R(boardBtn()),backBtn())}
 function winView(host,top){const w=S.players.filter(p=>(S.tot||{})[p.id]===top).map(p=>p.name).join(' ve ');
- show(h('h1',{},'🎉 OYUN BİTTİ'),h('div',{class:'word'},'🏆 '+w),table(),host?R(B('🔁 Yeni oyun (skorları sıfırla)',()=>{H.score=[0,0];H.tot={};lobby()},'big ok'),B('Puanları düzelt',()=>{peek=true;board=true;redraw()}),B('Son tura bak',()=>{peek=true;redraw()})):null)}
+ show(h('h1',{},'🎉 OYUN BİTTİ'),h('div',{class:'word'},'🏆 '+w),table(),host?R(B('🔁 Yeni oyun (skorları sıfırla)',()=>{H.score=[0,0];H.tot={};lobby()},'big ok'),B('Puanları düzelt',()=>{peek=true;board=true;redraw()}),B('Son tura bak',()=>{peek=true;redraw()})):null,backBtn())}
 function drop(opts,cur,f){const e=h('select',{},opts.map(([v,t])=>h('option',{value:v},t)));e.value=cur;e.onchange=()=>{f(e.value);save();redraw()};return e}
 function setupView(g){tOf(g);const n=H.players.length,need={cs:3,vk:5}[g]||1,turn=g==='ss'||g==='yk';
  const pick=(label,vals,cur,f,fmt=v=>v)=>[h('p',{},label),R(vals.map(v=>B(fmt(v),()=>{f(v);save();redraw()},v===cur?'on sm':'sm')))];
@@ -237,7 +238,7 @@ function setupView(g){tOf(g);const n=H.players.length,need={cs:3,vk:5}[g]||1,tur
   g==='ss'?[h('p',{},'Kategori'),drop(['Hepsi',...Object.keys(SSL)].map(c=>[c,c]),H.cat,v=>H.cat=v)]:null,
   g==='cs'?pick('Casus sayısı (2 için 7+ kişi)',[1,2],H.spies,v=>H.spies=v):null,
   n<need?h('p',{},`En az ${need} kişi gerekli (şu an ${n})`):null,
-  R(B('▶ BAŞLAT',()=>{if(n<need)return;page=null;({ss:()=>startTurn('ss'),yk:()=>startTurn('yk'),is:startIS,cs:startSpy,vk:startVamp})[g]()},'big ok'),B('← Ana sayfa',()=>{page=null;H.sel=null;publish();redraw()})))}
+  R(B('▶ BAŞLAT',()=>{if(n<need)return;page=null;({ss:()=>startTurn('ss'),yk:()=>startTurn('yk'),is:startIS,cs:startSpy,vk:startVamp})[g]()},'big ok'),B('← Geri',()=>{page=null;H.sel=null;publish();redraw()})))}
 
 function turnView(host,g,i){const mine=i.teller===me.id,p=S.players.find(x=>x.id===i.teller),team='AB'[p?p.team:0];
  const clock=h('h2',{id:'clock'},clockText());
@@ -281,7 +282,7 @@ addEventListener('hashchange',()=>{const r=(location.hash.match(/^#o-([a-z0-9]{6
 me.name&&(room||location.search==='?yeni')?start():me.name?roomsScreen():nameScreen();
 
 /* üstte sabit süre, son 10 saniye kırmızı kenar, son 5 saniye büyük sayaç */
-const VER=21,$id=x=>document.getElementById(x);
+const VER=22,$id=x=>document.getElementById(x);
 let lastSec=-1,ac;
 addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(f,d){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}}
